@@ -1,7 +1,7 @@
 # 诡秘之主 D20 规则 —— Dice! 移植版
 
 > 原 [OlivOS GuimiRulePlugin v1.0.1](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
-> 适用于[ [Dice!](https://github.com/Dice-Developer-Team/DiceV2) ≥ 2.6.4(build612)](https://github.com/Dice-Developer-Team/Dice)。
+> 适用于https://github.com/Dice-Developer-Team/Dice
 
 **支持特性：**
 - 手动加值 `.gm力量+2` / 绝对指定 `.gm力量5`
