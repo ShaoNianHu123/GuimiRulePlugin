@@ -3,28 +3,6 @@
 > 原 [OlivOS GuimiRulePlugin v1.0.1](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
 > 适用于 [Dice!](https://github.com/Dice-Developer-Team/DiceV2) ≥ 2.6.4(build612)。
 
-**作者**: 少年狐 (ShaoNianHu123)  
-**GitHub**: [https://github.com/ShaoNianHu123](https://github.com/ShaoNianHu123)  
-**QQ**: 1690676242
-
----
-
-## 功能对照
-
-| 原指令（OlivOS） | Dice! 指令 | 说明 |
-|---|---|---|
-| `.诡秘 [数量]` | `.诡秘 [数量]` | 属性生成 (2d3, 2~6) |
-| `.诡秘4.0 [数量]` | `.诡秘4.0 [数量]` | 4.0 预览属性表 |
-| `.gm <目标>` | `.gm <目标>` | D20 技能/属性检定 |
-| `.gmb <目标>` | `.gmb <目标>` | 奖励投（取高） |
-| `.gmp <目标>` | `.gmp <目标>` | 惩罚投（取低） |
-| `.gm 优势 <目标>` | `.gm 优势 <目标>` | 奖励投（中文） |
-| `.gm 劣势 <目标>` | `.gm 劣势 <目标>` | 惩罚投（中文） |
-| `.gmsc [损失骰]` | `.gmsc [损失骰]` | 理智检定 |
-| `.gmri` | `.gmri` | 先攻检定 |
-| `.gm 刷新/更新` | `.gm 刷新/更新` | 衍生属性刷新 |
-| `.gm help` | `.gm help` | 帮助 |
-
 **支持特性：**
 - 手动加值 `.gm力量+2` / 绝对指定 `.gm力量5`
 - 改判属性 `.gm驯兽/教育`
@@ -84,26 +62,7 @@ Dice! 原生支持 `.st` 录入角色卡（和 ODC 一样），无需额外指�
 
 > `.st` 数据自动存入 Dice! 角色卡，`.gm` 通过 `getPlayerCardAttr` 直接读取。
 
----
 
-## 文件结构
-
-```
-dice_mod/
-├── guimi_rule.lua    ← 插件本体（一个文件）
-└── README.md
-```
-
-与 OlivOS 原版文件在同一项目根目录，互不冲突：
-
-```
-诡秘规则插件 琉璃版/
-├── GuimiRulePlugin/          ← OlivOS 插件 (不动)
-├── gm.json                   ← ODC 模板 (不动)
-└── dice_mod/                 ← Dice! 移植版 (新增)
-```
-
----
 
 ## 与原 OlivOS 版的差异
 
