@@ -1,12 +1,12 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.0.0
+    诡秘之主 D20 规则插件 for Dice!  v1.0.1
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)
     GitHub: https://github.com/ShaoNianHu123
     QQ: 1690676242
 
-    从 OlivOS GuimiRulePlugin v1.0.0 移植
+    从 OlivOS GuimiRulePlugin v1.0.1 移植
 ]]
 
 -- ============================================================
@@ -59,10 +59,12 @@ local T_SC_HALF_MAD = "⚠ 你已陷入【半疯】状态，获得随机疯狂�
 local T_REFRESH_SEQ_INFO = "序列{seq}（{mult}倍）"
 -- 刷新-无序列
 local T_REFRESH_NO_SEQ = "无序列"
--- 刷新-成功 —— {nick} {seq_info} {digest} {bonus} {hp} {mp} {san}
-local T_REFRESH_SUCCESS = "<{nick}> {seq_info}  消化{digest}（+{bonus}）\n血量上限→{hp}  灵性→{mp}  理智→{san}  已更新"
+-- 刷新-成功 —— {nick} {seq_info} {tier_info} {digest} {bonus} {hp} {mp} {san} {phys_def} {will_def} {body_str} {soul_str} {move}
+local T_REFRESH_SUCCESS = "<{nick}> {seq_info}{tier_info}  消化{digest}（+{bonus}）\n血量上限→{hp}  灵性→{mp}  理智→{san}\n物理防御→{phys_def}  意志防御→{will_def}  身体强度→{body_str}  灵体强度→{soul_str}  移动力→{move}  已更新"
 -- 刷新-失败 —— {error}
 local T_REFRESH_FAIL = "更新失败：{error}"
+-- 刷新-位格 —— {seq_raw} {tier_level} {tier_name} {div_mult}
+local T_REFRESH_TIER = "  位格{seq_raw}→{tier_level}（{tier_name}，神性补正×{div_mult}）"
 
 -- 先攻 —— {nick} {d20} {dex} {total}
 local T_RI_CHECK = "<{nick}>先攻检定：rd20({d20}) + 敏捷({dex}) = {total}  已加入先攻列表"
@@ -72,6 +74,8 @@ local T_ERR_NO_SKILL = "请指定技能或属性名称，如 .gm力量 或 .gm�
 local T_ERR_PARAM = "参数错误"
 local T_ERR_TOO_MANY = '"你应该去向伟大的宿命之环祈祷，这要观察的【命运】也太多了，我没这么大能耐。"'
 local T_ERR_GM_NO_TARGET = "请指定技能或属性名称，如 .gm 优势 力量"
+-- 排除衍生属性检定
+local T_ERR_EXCLUDED = "\"{target}\" 是衍生属性或特殊字段，无法直接检定。\n请使用 .gm <技能/属性名>，如 .gm 力量 或 .gm 格斗"
 
 -- ============================================================
 --  配置数据
@@ -167,6 +171,14 @@ local ATTR_ALIASES = {
 
 -- 理智相关属性名
 local SAN_NAMES = {"理智", "san", "SAN", "sanity"}
+
+-- .gm 检定排除列表（衍生属性/特殊字段，不可直接检定）
+local GM_EXCLUDED_TARGETS = {
+    ["序列"] = true, ["消化"] = true, ["消化度"] = true, ["位格"] = true,
+    ["理智"] = true, ["血量"] = true, ["血量上限"] = true, ["生命"] = true, ["灵性"] = true,
+    ["物理防御"] = true, ["意志防御"] = true, ["身体强度"] = true, ["灵体强度"] = true, ["移动力"] = true,
+    ["神性补正"] = true,
+}
 
 -- 技能等级加值 (0-based)
 local SKILL_LEVELS = {
@@ -560,6 +572,11 @@ local function do_gm_check(msg, raw_target, external_roll_mode)
     local final_target, is_attr = fuzzy_match(clean_target)
     local is_skill = not is_attr
 
+    -- 拒绝衍生属性/特殊字段的检定
+    if GM_EXCLUDED_TARGETS[final_target] then
+        return t(T_ERR_EXCLUDED, {target = final_target})
+    end
+
     if manual_mod then
         if mod_mode == "absolute" then
             if is_skill then
@@ -599,6 +616,45 @@ local function roll_dice_expr(expr)
     return 1, 2, 1
 end
 
+-- 位格推导（序列 → 位格等级 + 神性补正）
+local function tier_from_level(level)
+    if level >= 4 then return "真神", 8
+    elseif level >= 3.5 then return "天使之王", 6
+    elseif level >= 3 then return "天使", 4
+    elseif level >= 2 then return "圣者", 2
+    elseif level >= 1 then return "中序列", 0
+    elseif level >= 0 then return "低序列", 0
+    else return "普通人", 0 end
+end
+
+local function get_tier(seq_raw, tier_override)
+    -- 从序列推导位格
+    local tier_level, tier_name, divinity, seq_count
+    if seq_raw then
+        local seq = tonumber(seq_raw) or 0
+        seq_count = math.max(10 - seq, 0)
+        local level
+        if seq >= 9 then level = 0
+        elseif seq >= 7 then level = 1
+        elseif seq >= 4 then level = 2
+        elseif seq >= 2 then level = 3
+        else level = 4 end
+        tier_name, divinity = tier_from_level(level)
+        tier_level = level
+    else
+        tier_level, tier_name, divinity, seq_count = -1, "普通人", 0, 0
+    end
+    -- 用户手动设了不同的位格（如天使之王 3.5），覆盖自动推导
+    if tier_override and tonumber(tier_override) then
+        local ov = tonumber(tier_override)
+        if ov ~= tier_level then
+            tier_level = ov
+            tier_name, divinity = tier_from_level(ov)
+        end
+    end
+    return tier_level, tier_name, divinity, seq_count
+end
+
 local function do_refresh(msg)
     local gid = msg.fromGroup
     local userID = msg.fromQQ
@@ -614,36 +670,71 @@ local function do_refresh(msg)
     local con = get_card_attr(gid, userID, "体质")
     local pow_val = get_card_attr(gid, userID, "意志")
     local int_val = get_card_attr(gid, userID, "灵感")
+    local dex = get_card_attr(gid, userID, "敏捷")
+    local str_val = get_card_attr(gid, userID, "力量")
+    local dodge = get_card_skill(gid, userID, "闪避")
 
-    -- 序列加成：seq9→1, ..., seq0→10，夹紧到 [0,10]
-    local seq_mult
-    if seq_raw then
-        seq_mult = math.max(math.min(10 - seq_raw, 10), 0)
-    else
-        seq_mult = 0
-    end
+    -- 位格推导（有卡上位格时优先，否则从序列推导）
+    local card_tier = getPlayerCardAttr(userID, gid, "位格", nil)
+    local tier_level, tier_name, divinity, seq_count = get_tier(seq_raw, card_tier)
     local digest_bonus = math.floor(digest / 5)
 
-    local hp_new = 10 + con + seq_mult * con + digest_bonus
-    local mp_new = pow_val + int_val + seq_mult * int_val + digest_bonus
-    local san_new = 10 + pow_val
+    -- 神性倍数：无神性时乘 1（不变）
+    local div_mult = math.max(divinity, 1)
 
+    -- 核心衍生属性（规则书原文公式 + 神性补正）
+    local base_hp = 10 + con + seq_count * con + digest_bonus
+    local base_mp = pow_val + int_val + seq_count * int_val + digest_bonus
+    local base_move = str_val + dex
+
+    local hp_new = base_hp * div_mult
+    local mp_new = base_mp * div_mult
+    local san_new = 10 + pow_val
+    local move = base_move * div_mult
+
+    -- 防御属性（规则书第三 + 八章）
+    local phys_def = 10 + dex + dodge + divinity
+    local will_def = 10 + pow_val + divinity
+    local body_str = 10 + con
+    -- 灵体强度：灵感 + 意志 + 体质/2（向上取整）
+    local soul_str = int_val + pow_val + math.floor((con + 1) / 2)
+
+    -- 写入卡片
     setPlayerCardAttr(userID, gid, "血量上限", hp_new)
     setPlayerCardAttr(userID, gid, "血量", hp_new)
     setPlayerCardAttr(userID, gid, "灵性", mp_new)
     setPlayerCardAttr(userID, gid, "理智", san_new)
+    setPlayerCardAttr(userID, gid, "物理防御", phys_def)
+    setPlayerCardAttr(userID, gid, "意志防御", will_def)
+    setPlayerCardAttr(userID, gid, "身体强度", body_str)
+    setPlayerCardAttr(userID, gid, "灵体强度", soul_str)
+    setPlayerCardAttr(userID, gid, "移动力", move)
+    -- 位格由序列自动推导写入（天使之王需手动 .st 位格3.5 覆盖）
+    if seq_raw then
+        setPlayerCardAttr(userID, gid, "位格", tier_level)
+    end
 
     local seq_info
     if seq_raw then
-        seq_info = t(T_REFRESH_SEQ_INFO, {seq = int_str(seq_raw), mult = int_str(seq_mult)})
+        seq_info = t(T_REFRESH_SEQ_INFO, {seq = int_str(seq_raw), mult = int_str(seq_count)})
     else
         seq_info = T_REFRESH_NO_SEQ
     end
 
+    local tier_info = ""
+    if seq_raw then
+        tier_info = t(T_REFRESH_TIER, {
+            seq_raw = int_str(seq_raw), tier_level = tostring(tier_level),
+            tier_name = tier_name, div_mult = int_str(div_mult)
+        })
+    end
+
     return t(T_REFRESH_SUCCESS, {
-        nick = nick, seq_info = seq_info,
+        nick = nick, seq_info = seq_info, tier_info = tier_info,
         digest = int_str(digest), bonus = int_str(digest_bonus),
-        hp = int_str(hp_new), mp = int_str(mp_new), san = int_str(san_new)
+        hp = int_str(hp_new), mp = int_str(mp_new), san = int_str(san_new),
+        phys_def = int_str(phys_def), will_def = int_str(will_def),
+        body_str = int_str(body_str), soul_str = int_str(soul_str), move = int_str(move)
     })
 end
 
@@ -755,6 +846,7 @@ function gm_handle_gm_family(msg)
 
         table.insert(lines, t(T_SC_LOSS, {expr = loss_expr, loss = int_str(loss)}))
         local new_san = math.max(0, current_san - loss)
+        setPlayerCardAttr(userID, gid, "理智", new_san)
         table.insert(lines, t(T_SC_CHANGE, {old = int_str(current_san), new = int_str(new_san)}))
 
         -- 独立 if（非互斥：理智从 9 → 1 同时触发半疯+真疯）
