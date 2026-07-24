@@ -9,3 +9,4 @@ Thumbs.db
 # Reasonix
 .reasonix/
 *.zip
+_extract_rulebook.py

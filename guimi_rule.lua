@@ -1,12 +1,12 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.0.1
+    诡秘之主 D20 规则插件 for Dice!  v1.0.2
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)
     GitHub: https://github.com/ShaoNianHu123
     QQ: 1690676242
 
-    从 OlivOS GuimiRulePlugin v1.0.1 移植
+    从 OlivOS GuimiRulePlugin v1.0.1 移植，v1.0.2 独立修订
 ]]
 
 -- ============================================================
@@ -63,8 +63,8 @@ local T_REFRESH_NO_SEQ = "无序列"
 local T_REFRESH_SUCCESS = "<{nick}> {seq_info}{tier_info}  消化{digest}（+{bonus}）\n血量上限→{hp}  灵性→{mp}  理智→{san}\n物理防御→{phys_def}  意志防御→{will_def}  身体强度→{body_str}  灵体强度→{soul_str}  移动力→{move}  已更新"
 -- 刷新-失败 —— {error}
 local T_REFRESH_FAIL = "更新失败：{error}"
--- 刷新-位格 —— {seq_raw} {tier_level} {tier_name} {div_mult}
-local T_REFRESH_TIER = "  位格{seq_raw}→{tier_level}（{tier_name}，神性补正×{div_mult}）"
+-- 刷新-位格 —— {seq_raw} {tier_level} {tier_name} {divinity}
+local T_REFRESH_TIER = "  位格{seq_raw}→{tier_level}（{tier_name}，神性补正+{divinity}）"
 
 -- 先攻 —— {nick} {d20} {dex} {total}
 local T_RI_CHECK = "<{nick}>先攻检定：rd20({d20}) + 敏捷({dex}) = {total}  已加入先攻列表"
@@ -203,7 +203,10 @@ local HELP_TEXT = [[【诡秘之主D20规则 - 帮助】
 .gmsc [损失骰]        理智检定（rd20 vs 理智）
   .gmsc                 默认损失 1/1d2
   .gmsc 1d2/1d4         成功损失1d2，失败损失1d4
-.gm 刷新/.gm 更新    根据序列/消化自动计算更新生命灵性理智
+.gm 刷新/.gm 更新    根据序列/消化/位格计算全部衍生属性
+  自动推导位格：低/中序列→圣者→天使→真神
+  神性补正：圣者×2 天使×4 天使之王×6 真神×8
+  衍生属性：血量/灵性/理智/物防/意防/体强/灵强/移动力
 .gmri                先攻检定（rd20 + 敏捷）
 .gminit list/.clr/del 先攻列表管理
 .gmsn                 查看角色卡摘要（hp/敏捷/mp/san）
@@ -213,11 +216,14 @@ local HELP_TEXT = [[【诡秘之主D20规则 - 帮助】
 .pc tag <卡名>           绑定本群使用的角色卡
 .st <属性名> <值>        录入属性值到当前绑卡
 .st <技能名> <值>        录入技能等级(0~6)
+.st 位格3.5              手动设天使之王位格（序列1时用）
 例：
   .pc new 克莱恩
   .pc tag 克莱恩
   .st 力量 5
+  .st 序列 4
   .st 格斗 2
+  .gm 刷新
 ]]
 
 -- ============================================================
@@ -285,7 +291,16 @@ local function parse_skill_level(skill_value)
     return lv.name, lv.bonus
 end
 
+-- 统一获取显示名称：.nn 昵称 > 卡片姓名 > QQ号
+local function get_display_name(userID, gid)
+    local name = getUserConf(userID, "nick", nil)
+    if not name then name = getPlayerCardAttr(userID, gid, "姓名", nil) end
+    if not name then name = tostring(userID) end
+    return name
+end
+
 local function int_str(n)
+    if not n or type(n) ~= "number" then return "0" end
     return string.format("%.0f", n)
 end
 
@@ -558,7 +573,7 @@ local function do_gm_check(msg, raw_target, external_roll_mode)
 
     local gid = msg.fromGroup
     local userID = msg.fromQQ
-    local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+    local nick = get_display_name(userID, gid)
 
     local clean_target, manual_mod, mod_mode, override_attr, parsed_roll_mode =
         parse_manual_modifier(raw_target)
@@ -601,7 +616,7 @@ end
 -- ============================================================
 
 local function roll_dice_expr(expr)
-    if not expr or expr == "" then return 1, 2, 1 end
+    if not expr or expr == "" then return 1, 1, 0 end
     expr = string.lower(trim(expr))
     local count, sides = string.match(expr, "^(%d*)[dD](%d+)$")
     if sides then
@@ -613,7 +628,7 @@ local function roll_dice_expr(expr)
     end
     local num = tonumber(expr)
     if num then return 1, 1, num end
-    return 1, 2, 1
+    return 1, 1, 0
 end
 
 -- 位格推导（序列 → 位格等级 + 神性补正）
@@ -628,26 +643,29 @@ local function tier_from_level(level)
 end
 
 local function get_tier(seq_raw, tier_override)
-    -- 从序列推导位格
+-- 位格推导（序列 → 位格等级 + 神性补正）
     local tier_level, tier_name, divinity, seq_count
     if seq_raw then
         local seq = tonumber(seq_raw) or 0
         seq_count = math.max(10 - seq, 0)
         local level
-        if seq >= 9 then level = 0
-        elseif seq >= 7 then level = 1
-        elseif seq >= 4 then level = 2
-        elseif seq >= 2 then level = 3
-        else level = 4 end
+        if seq >= 9 then level = 0           -- 低序列 (seq 9-8)
+        elseif seq >= 7 then level = 1       -- 中序列 (seq 7-5)
+        elseif seq >= 4 then level = 2       -- 圣者   (seq 4-3)
+        elseif seq >= 2 then level = 3       -- 天使   (seq 2)
+        elseif seq >= 1 then level = 3       -- 天使   (seq 1, 天使之王走手动覆盖)
+        else level = 4 end                    -- 真神   (seq 0)
         tier_name, divinity = tier_from_level(level)
         tier_level = level
     else
         tier_level, tier_name, divinity, seq_count = -1, "普通人", 0, 0
     end
     -- 用户手动设了不同的位格（如天使之王 3.5），覆盖自动推导
+    -- 仅当手动值与推导值在同一整数区间内才生效（微调场景）；
+    -- 否则说明序列已变更，旧位格失效，以推导值为准
     if tier_override and tonumber(tier_override) then
         local ov = tonumber(tier_override)
-        if ov ~= tier_level then
+        if ov ~= tier_level and math.floor(ov) == math.floor(tier_level) then
             tier_level = ov
             tier_name, divinity = tier_from_level(ov)
         end
@@ -658,8 +676,7 @@ end
 local function do_refresh(msg)
     local gid = msg.fromGroup
     local userID = msg.fromQQ
-    local nick = getUserConf(userID, "nick", nil) or tostring(userID)
-
+    local nick = get_display_name(userID, gid)
     local seq_raw = getPlayerCardAttr(userID, gid, "序列", nil)
     -- 消化/消化度 同义词兼容
     local digest = getPlayerCardAttr(userID, gid, "消化", -999)
@@ -725,7 +742,7 @@ local function do_refresh(msg)
     if seq_raw then
         tier_info = t(T_REFRESH_TIER, {
             seq_raw = int_str(seq_raw), tier_level = tostring(tier_level),
-            tier_name = tier_name, div_mult = int_str(div_mult)
+            tier_name = tier_name, divinity = int_str(divinity)
         })
     end
 
@@ -757,7 +774,7 @@ function gm_handle_guimi(msg)
     end
     if parsed.error then return parsed.error end
 
-    local nick = getUserConf(msg.fromQQ, "nick", nil) or tostring(msg.fromQQ)
+    local nick = get_display_name(msg.fromQQ, msg.fromGroup)
     local is_v4 = (parsed.sub_cmd == "attr_v4")
 
     local title = t(T_ATTR_TITLE, {nick = nick})
@@ -775,11 +792,9 @@ function gm_handle_gm_family(msg)
 
     -- === .gmsn ===（必须在 .gmsc 之前，防止被 .gm 误匹配）
     if starts_with(rest, "gmsn") or starts_with(rest, "GMSN") then
-        local nick = getUserConf(userID, "nick", nil) or tostring(userID)
-        -- 名字始终以 .nn 为准，写回卡片保持同步
-        local name = getUserConf(userID, "nick", nil)
-        if not name then name = getPlayerCardAttr(userID, gid, "姓名", nil) end
-        if not name then name = tostring(userID) end
+        local nick = get_display_name(userID, gid)
+        -- .nn 同步到卡片姓名
+        local name = nick
         setPlayerCardAttr(userID, gid, "姓名", name)
         -- hp: 优先读 Dice! 原生"生命"(.st hp-1 操作这个), 回退读"血量"
         local hp = getPlayerCardAttr(userID, gid, "生命", -999)
@@ -827,7 +842,7 @@ function gm_handle_gm_family(msg)
         local current_san = get_card_san(gid, userID)
         local d20 = ranint(1, 20)
         local success = (d20 <= current_san)
-        local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+        local nick = get_display_name(userID, gid)
 
         local lines = {}
         table.insert(lines, t(T_SC_TITLE, {nick = nick}))
@@ -865,7 +880,7 @@ function gm_handle_gm_family(msg)
 
     -- === .gmri ===
     if starts_with(rest, "gmri") or starts_with(rest, "GMRI") then
-        local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+        local nick = get_display_name(userID, gid)
         local d20 = ranint(1, 20)
         local dex = get_card_attr(gid, userID, "敏捷")
         local total = d20 + dex
@@ -932,7 +947,7 @@ function gm_handle_gm_family(msg)
             local num = tonumber(tail)
             if num < 1 then return T_ERR_PARAM end
             if num > MAX_GEN then return T_ERR_TOO_MANY end
-            local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+            local nick = get_display_name(userID, gid)
             local title = t(T_ATTR_TITLE, {nick = nick})
             for _ = 1, num do title = title .. "\n\n" .. format_attrs(generate_attrs(), false) end
             return title
@@ -948,7 +963,7 @@ function gm_handle_gm_family(msg)
             local num = tonumber(tail)
             if num < 1 then return T_ERR_PARAM end
             if num > MAX_GEN then return T_ERR_TOO_MANY end
-            local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+            local nick = get_display_name(userID, gid)
             local title = t(T_ATTR_TITLE, {nick = nick})
             for _ = 1, num do title = title .. "\n\n" .. format_attrs(generate_attrs(), false) end
             return title
@@ -978,7 +993,7 @@ function gm_handle_gm_family(msg)
         local num = tonumber(tail)
         if num < 1 then return T_ERR_PARAM end
         if num > MAX_GEN then return T_ERR_TOO_MANY end
-        local nick = getUserConf(userID, "nick", nil) or tostring(userID)
+        local nick = get_display_name(userID, gid)
         local title = t(T_ATTR_TITLE, {nick = nick})
         for _ = 1, num do title = title .. "\n\n" .. format_attrs(generate_attrs(), false) end
         return title
