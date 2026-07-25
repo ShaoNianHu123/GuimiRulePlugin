@@ -1,6 +1,6 @@
 # 诡秘之主 D20 规则 —— Dice! 移植版
 
-> 原 [OlivOS GuimiRulePlugin v1.0.1](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
+> 原 [OlivOS GuimiRulePlugin v1.1.0](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
 > 适用于https://github.com/Dice-Developer-Team/Dice
 
 **支持特性：**
@@ -16,6 +16,14 @@
 
 ---
 ## 更新日志
+
+### v1.1.0 — 移除自动计算，对照规则书修订
+- 🔴 `.gm 刷新/更新` 移除：位格/血量/灵性/防御改为 Excel+手动 `.st` 录入
+- 🔧 技能等级加值修正（规则书原文）：受训+2/熟练+4/进阶+5/精通+6/博学+7/大师+8
+- ✨ 新增 5 技能：厨艺(敏捷)/乐理(魅力)/占卜(灵感)/通灵(灵感)/宗教(教育)
+- ✨ 新增字段：体型基数
+- 🧹 GM_EXCLUDED_TARGETS 精简（防御属性不再拦截）
+- 🧹 删除 ~110 行自动计算代码（tier_from_level/get_tier/do_refresh）
 
 ### v1.0.2 — 对照规则书修订
 - 🔧 修正序列→位格映射：按规则书 9-8=低序列, 7-5=中序列, 4-3=圣者, 2-1=天使, 0=真神

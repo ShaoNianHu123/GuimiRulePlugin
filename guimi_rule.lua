@@ -1,12 +1,12 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.0.2
+    诡秘之主 D20 规则插件 for Dice!  v1.1.0
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)
     GitHub: https://github.com/ShaoNianHu123
     QQ: 1690676242
 
-    从 OlivOS GuimiRulePlugin v1.0.1 移植，v1.0.2 独立修订
+    从 OlivOS GuimiRulePlugin v1.1.0 移植
 ]]
 
 -- ============================================================
@@ -55,17 +55,6 @@ local T_SC_TRUE_MAD = "⚠⚠ 你已陷入【真疯】状态，难以沟通。"
 -- SC 半疯
 local T_SC_HALF_MAD = "⚠ 你已陷入【半疯】状态，获得随机疯狂倾向。"
 
--- 刷新-序列信息 —— {seq} {mult}
-local T_REFRESH_SEQ_INFO = "序列{seq}（{mult}倍）"
--- 刷新-无序列
-local T_REFRESH_NO_SEQ = "无序列"
--- 刷新-成功 —— {nick} {seq_info} {tier_info} {digest} {bonus} {hp} {mp} {san} {phys_def} {will_def} {body_str} {soul_str} {move}
-local T_REFRESH_SUCCESS = "<{nick}> {seq_info}{tier_info}  消化{digest}（+{bonus}）\n血量上限→{hp}  灵性→{mp}  理智→{san}\n物理防御→{phys_def}  意志防御→{will_def}  身体强度→{body_str}  灵体强度→{soul_str}  移动力→{move}  已更新"
--- 刷新-失败 —— {error}
-local T_REFRESH_FAIL = "更新失败：{error}"
--- 刷新-位格 —— {seq_raw} {tier_level} {tier_name} {divinity}
-local T_REFRESH_TIER = "  位格{seq_raw}→{tier_level}（{tier_name}，神性补正+{divinity}）"
-
 -- 先攻 —— {nick} {d20} {dex} {total}
 local T_RI_CHECK = "<{nick}>先攻检定：rd20({d20}) + 敏捷({dex}) = {total}  已加入先攻列表"
 
@@ -110,6 +99,7 @@ local ATTRS_V4 = {
 local ALL_ATTR_NAMES = {}
 for _, a in ipairs(ATTRS_V3) do ALL_ATTR_NAMES[a.name] = true end
 for _, a in ipairs(ATTRS_V4) do ALL_ATTR_NAMES[a.name] = true end
+ALL_ATTR_NAMES["体型基数"] = {"体型基数", "体型基数"}
 
 -- 技能 → 关联属性映射
 local SKILL_ATTR_MAP = {
@@ -132,10 +122,10 @@ local SKILL_ATTR_MAP = {
     -- 灵感相关
     ["聆听"] = "灵感", ["侦查"] = "灵感", ["搜索"] = "灵感",
     ["读唇"] = "灵感", ["追踪"] = "灵感", ["机械维修"] = "灵感",
-    ["贸易"] = "灵感", ["厨艺"] = "灵感", ["乐理"] = "灵感",
+    ["贸易"] = "灵感", ["厨艺"] = {"厨艺", "敏捷"}, ["乐理"] = {"乐理", "魅力"},
     ["歌唱"] = "灵感", ["工艺制造"] = "灵感", ["神秘学"] = "灵感",
-    ["占卜"] = "灵感", ["通灵"] = "灵感", ["星象学"] = "灵感",
-    ["仪式魔法"] = "灵感", ["宗教"] = "灵感", ["非凡之物学"] = "灵感",
+    ["占卜"] = {"占卜", "灵感"}, ["通灵"] = {"通灵", "灵感"}, ["星象学"] = "灵感",
+    ["仪式魔法"] = "灵感", ["宗教"] = {"宗教", "教育"}, ["非凡之物学"] = "灵感",
     ["神秘历史学"] = "灵感", ["非凡学识"] = "灵感",
     -- 教育相关
     ["图书馆使用"] = "教育", ["领航"] = "教育", ["生存"] = "教育",
@@ -172,23 +162,22 @@ local ATTR_ALIASES = {
 -- 理智相关属性名
 local SAN_NAMES = {"理智", "san", "SAN", "sanity"}
 
--- .gm 检定排除列表（衍生属性/特殊字段，不可直接检定）
+-- .gm 检定排除列表（特殊字段，不可直接检定）
 local GM_EXCLUDED_TARGETS = {
     ["序列"] = true, ["消化"] = true, ["消化度"] = true, ["位格"] = true,
-    ["理智"] = true, ["血量"] = true, ["血量上限"] = true, ["生命"] = true, ["灵性"] = true,
-    ["物理防御"] = true, ["意志防御"] = true, ["身体强度"] = true, ["灵体强度"] = true, ["移动力"] = true,
+    ["理智"] = true, ["血量"] = true, ["血量上限"] = true, ["灵性"] = true,
     ["神性补正"] = true,
 }
 
 -- 技能等级加值 (0-based)
 local SKILL_LEVELS = {
     {bonus = -4, name = "未受训"},
-    {bonus =  0, name = "受训"},
-    {bonus =  2, name = "熟练"},
-    {bonus =  4, name = "进阶"},
+    {bonus =  2, name = "受训"},     -- 原来是 0
+    {bonus =  4, name = "熟练"},     -- 原来是 2
+    {bonus =  5, name = "进阶"},     -- 原来是 4
     {bonus =  6, name = "精通"},
-    {bonus =  8, name = "博学"},
-    {bonus = 10, name = "大师"},
+    {bonus =  7, name = "博学"},     -- 原来是 8
+    {bonus =  8, name = "大师"},     -- 原来是 10
 }
 
 -- 帮助文本
@@ -203,27 +192,32 @@ local HELP_TEXT = [[【诡秘之主D20规则 - 帮助】
 .gmsc [损失骰]        理智检定（rd20 vs 理智）
   .gmsc                 默认损失 1/1d2
   .gmsc 1d2/1d4         成功损失1d2，失败损失1d4
-.gm 刷新/.gm 更新    根据序列/消化/位格计算全部衍生属性
-  自动推导位格：低/中序列→圣者→天使→真神
-  神性补正：圣者×2 天使×4 天使之王×6 真神×8
-  衍生属性：血量/灵性/理智/物防/意防/体强/灵强/移动力
 .gmri                先攻检定（rd20 + 敏捷）
 .gminit list/.clr/del 先攻列表管理
-.gmsn                 查看角色卡摘要（hp/敏捷/mp/san）
+.gmsn                 查看角色卡摘要
 
 —— Dice! 角色卡录入指令 ——
-.pc new <卡名>           新建角色卡（如 .pc new 克莱恩）
+.pc new <卡名>           新建角色卡
 .pc tag <卡名>           绑定本群使用的角色卡
-.st <属性名> <值>        录入属性值到当前绑卡
-.st <技能名> <值>        录入技能等级(0~6)
-.st 位格3.5              手动设天使之王位格（序列1时用）
+.nn <角色名>             设置角色名
+.st <属性/技能名> <值>   录入属性或技能等级(0~6)
+
+—— 衍生属性录入（配合Excel计算） ——
+血量/灵性/理智/防御等衍生属性请使用配套Excel计算后手动录入：
+  .st 血量上限 43
+  .st 灵性 30
+  .st 物理防御 15
+  .st 位格 2  （0=低序列 1=中序列 2=圣者 3=天使 4=真神）
+  .st 序列 9
+  .st 消化 20
+  .st 体型基数 10
+
 例：
   .pc new 克莱恩
-  .pc tag 克莱恩
+  .nn 克莱恩
   .st 力量 5
   .st 序列 4
   .st 格斗 2
-  .gm 刷新
 ]]
 
 -- ============================================================
@@ -498,7 +492,8 @@ local function perform_d20_check(gid, userID, target, nick, extra_attr, extra_sk
     local is_skill = not ALL_ATTR_NAMES[target]
     local linked_attr_name
     if is_skill then
-        linked_attr_name = override_attr or SKILL_ATTR_MAP[target] or "力量"
+        local raw = override_attr or SKILL_ATTR_MAP[target] or "力量"
+        linked_attr_name = type(raw) == "table" and raw[2] or raw
     else
         linked_attr_name = target
     end
@@ -629,130 +624,6 @@ local function roll_dice_expr(expr)
     local num = tonumber(expr)
     if num then return 1, 1, num end
     return 1, 1, 0
-end
-
--- 位格推导（序列 → 位格等级 + 神性补正）
-local function tier_from_level(level)
-    if level >= 4 then return "真神", 8
-    elseif level >= 3.5 then return "天使之王", 6
-    elseif level >= 3 then return "天使", 4
-    elseif level >= 2 then return "圣者", 2
-    elseif level >= 1 then return "中序列", 0
-    elseif level >= 0 then return "低序列", 0
-    else return "普通人", 0 end
-end
-
-local function get_tier(seq_raw, tier_override)
--- 位格推导（序列 → 位格等级 + 神性补正）
-    local tier_level, tier_name, divinity, seq_count
-    if seq_raw then
-        local seq = tonumber(seq_raw) or 0
-        seq_count = math.max(10 - seq, 0)
-        local level
-        if seq >= 9 then level = 0           -- 低序列 (seq 9-8)
-        elseif seq >= 7 then level = 1       -- 中序列 (seq 7-5)
-        elseif seq >= 4 then level = 2       -- 圣者   (seq 4-3)
-        elseif seq >= 2 then level = 3       -- 天使   (seq 2)
-        elseif seq >= 1 then level = 3       -- 天使   (seq 1, 天使之王走手动覆盖)
-        else level = 4 end                    -- 真神   (seq 0)
-        tier_name, divinity = tier_from_level(level)
-        tier_level = level
-    else
-        tier_level, tier_name, divinity, seq_count = -1, "普通人", 0, 0
-    end
-    -- 用户手动设了不同的位格（如天使之王 3.5），覆盖自动推导
-    -- 仅当手动值与推导值在同一整数区间内才生效（微调场景）；
-    -- 否则说明序列已变更，旧位格失效，以推导值为准
-    if tier_override and tonumber(tier_override) then
-        local ov = tonumber(tier_override)
-        if ov ~= tier_level and math.floor(ov) == math.floor(tier_level) then
-            tier_level = ov
-            tier_name, divinity = tier_from_level(ov)
-        end
-    end
-    return tier_level, tier_name, divinity, seq_count
-end
-
-local function do_refresh(msg)
-    local gid = msg.fromGroup
-    local userID = msg.fromQQ
-    local nick = get_display_name(userID, gid)
-    local seq_raw = getPlayerCardAttr(userID, gid, "序列", nil)
-    -- 消化/消化度 同义词兼容
-    local digest = getPlayerCardAttr(userID, gid, "消化", -999)
-    if not digest or digest == -999 then
-        digest = getPlayerCardAttr(userID, gid, "消化度", -999)
-    end
-    if not digest or digest == -999 then digest = 0 end
-    local con = get_card_attr(gid, userID, "体质")
-    local pow_val = get_card_attr(gid, userID, "意志")
-    local int_val = get_card_attr(gid, userID, "灵感")
-    local dex = get_card_attr(gid, userID, "敏捷")
-    local str_val = get_card_attr(gid, userID, "力量")
-    local dodge = get_card_skill(gid, userID, "闪避")
-
-    -- 位格推导（有卡上位格时优先，否则从序列推导）
-    local card_tier = getPlayerCardAttr(userID, gid, "位格", nil)
-    local tier_level, tier_name, divinity, seq_count = get_tier(seq_raw, card_tier)
-    local digest_bonus = math.floor(digest / 5)
-
-    -- 神性倍数：无神性时乘 1（不变）
-    local div_mult = math.max(divinity, 1)
-
-    -- 核心衍生属性（规则书原文公式 + 神性补正）
-    local base_hp = 10 + con + seq_count * con + digest_bonus
-    local base_mp = pow_val + int_val + seq_count * int_val + digest_bonus
-    local base_move = str_val + dex
-
-    local hp_new = base_hp * div_mult
-    local mp_new = base_mp * div_mult
-    local san_new = 10 + pow_val
-    local move = base_move * div_mult
-
-    -- 防御属性（规则书第三 + 八章）
-    local phys_def = 10 + dex + dodge + divinity
-    local will_def = 10 + pow_val + divinity
-    local body_str = 10 + con
-    -- 灵体强度：灵感 + 意志 + 体质/2（向上取整）
-    local soul_str = int_val + pow_val + math.floor((con + 1) / 2)
-
-    -- 写入卡片
-    setPlayerCardAttr(userID, gid, "血量上限", hp_new)
-    setPlayerCardAttr(userID, gid, "血量", hp_new)
-    setPlayerCardAttr(userID, gid, "灵性", mp_new)
-    setPlayerCardAttr(userID, gid, "理智", san_new)
-    setPlayerCardAttr(userID, gid, "物理防御", phys_def)
-    setPlayerCardAttr(userID, gid, "意志防御", will_def)
-    setPlayerCardAttr(userID, gid, "身体强度", body_str)
-    setPlayerCardAttr(userID, gid, "灵体强度", soul_str)
-    setPlayerCardAttr(userID, gid, "移动力", move)
-    -- 位格由序列自动推导写入（天使之王需手动 .st 位格3.5 覆盖）
-    if seq_raw then
-        setPlayerCardAttr(userID, gid, "位格", tier_level)
-    end
-
-    local seq_info
-    if seq_raw then
-        seq_info = t(T_REFRESH_SEQ_INFO, {seq = int_str(seq_raw), mult = int_str(seq_count)})
-    else
-        seq_info = T_REFRESH_NO_SEQ
-    end
-
-    local tier_info = ""
-    if seq_raw then
-        tier_info = t(T_REFRESH_TIER, {
-            seq_raw = int_str(seq_raw), tier_level = tostring(tier_level),
-            tier_name = tier_name, divinity = int_str(divinity)
-        })
-    end
-
-    return t(T_REFRESH_SUCCESS, {
-        nick = nick, seq_info = seq_info, tier_info = tier_info,
-        digest = int_str(digest), bonus = int_str(digest_bonus),
-        hp = int_str(hp_new), mp = int_str(mp_new), san = int_str(san_new),
-        phys_def = int_str(phys_def), will_def = int_str(will_def),
-        body_str = int_str(body_str), soul_str = int_str(soul_str), move = int_str(move)
-    })
 end
 
 -- ============================================================
@@ -976,7 +847,6 @@ function gm_handle_gm_family(msg)
 
     if tail == "" then return T_ERR_NO_SKILL end
     if string.lower(tail) == "help" or tail == "帮助" then return HELP_TEXT end
-    if tail == "刷新" or tail == "更新" then return do_refresh(msg) end
 
     if starts_with(tail, "优势") then
         local inner = trim(string.sub(tail, 7))
