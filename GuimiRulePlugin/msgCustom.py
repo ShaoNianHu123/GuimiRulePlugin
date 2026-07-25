@@ -54,11 +54,6 @@ dictStrCustom = {
     'strGMSCSTrueMad': '⚠⚠ 你已陷入【真疯】状态，难以沟通。',
     'strGMSCSLost': '☠ 理智归零，你已【失控】！',
 
-    # ---- 序列/消化刷新 ----
-    'strGMRefreshSuccess': '<{nick}> {seq_info}  消化{digest}（+{digest_bonus}）\n血量上限→{hp}  灵性→{mp}  理智→{san}  已更新',
-    'strGMRefreshSeqInfo': '序列{seq}（{mult}倍）',
-    'strGMRefreshNoSeq': '无序列',
-
     # ---- 先攻检定 ----
     'strGMRiCheck': '<{nick}>先攻检定：rd20({d20}) + 敏捷({dex}) = {total}  已加入先攻列表',
 
@@ -70,7 +65,6 @@ dictStrCustom = {
     'strGMErrNoTargetAdv': '请指定技能或属性名称，如 .gmb力量',
     'strGMErrCheckFail': '检定失败: {error}',
     'strGMErrSCFail': '理智检定失败: {error}',
-    'strGMErrRefreshFail': '更新失败: {error}',
 }
 
 # ---- 帮助文档 ----
@@ -86,8 +80,6 @@ dictHelpDocTemp = {
 .gmsc [损失骰]        理智检定（rd20 vs 理智）
   .gmsc                 默认损失 1/1d2
   .gmsc 1d2/1d4         成功损失1d2，失败损失1d4
-  .gmsc 1/1d6           成功损失1，失败损失1d6
-.gm 刷新/.gm 更新    根据序列/消化自动计算更新生命灵性理智
 .gmri                先攻检定（rd20 + 卡片敏捷）
 
 —— OlivaDiceCore 配套指令 ——
@@ -95,7 +87,7 @@ dictHelpDocTemp = {
 .st temp gm             切换GM人物卡模板
 .st rule gm             切换GM人物卡规则
 
-—— 人物卡录入（ODC内置）——
+—— 人物卡录入（ODC内置 + Excel计算）——
 .st <卡名>-<技能><值>...   建卡批量录入
 .st <技能><值>...          当前卡批量录入
 .st rm <技能>              删除技能
@@ -103,6 +95,17 @@ dictHelpDocTemp = {
 
 例：.st 克莱恩-力量5体质4敏捷3灵感6意志5教育4幸运3
     .st 格斗2 手枪1 闪避1 侦查1 神秘学2
+
+—— 衍生属性录入 ——
+请使用配套 Excel 表格计算血量/灵性/理智/防御等，
+然后通过 .st 手动录入：
+  .st 血量 43  （设置血量上限）
+  .st hp -5    （扣除当前血量）
+  .st 灵性 30
+  .st 物理防御 15
+  .st 序列 9
+  .st 消化 20
+  .st 位格 2   （0=低序列 1=中序列 2=圣者 3=天使 4=真神）
 ''',
 }
 
@@ -134,11 +137,6 @@ dictStrCustomNote = {
     'strGMSCSTrueMad': '【.gmsc】理智降至2及以下时的真疯警告\n无变量\n示例：⚠⚠ 你已陷入【真疯】状态，难以沟通。',
     'strGMSCSLost': '【.gmsc】理智降至0时的失控警告\n无变量\n示例：☠ 理智归零，你已【失控】！',
 
-    # ===== 序列/消化刷新 (.gm 刷新) =====
-    'strGMRefreshSuccess': '【.gm 刷新】刷新成功摘要（单行输出）\n变量：{nick}=昵称 {seq_info}=序列信息 {digest}=消化度 {digest_bonus}=消化加成 {hp}=生命 {mp}=灵性 {san}=理智\n示例：<克莱恩> 序列9（1倍） 消化15（+3）\n血量上限→18 灵性→14 理智→15 已更新',
-    'strGMRefreshSeqInfo': '【.gm 刷新】有序列时的序列描述片段\n变量：{seq}=序列等级 {mult}=加成倍率\n示例：序列9（1倍）',
-    'strGMRefreshNoSeq': '【.gm 刷新】未录入序列时的提示片段\n无变量\n示例：无序列',
-
     # ===== 先攻检定 (.gmri) =====
     'strGMRiCheck': '【.gmri】先攻检定结果（单行输出）\n变量：{nick}=昵称 {d20}=骰值 {dex}=敏捷值 {total}=总先攻值\n示例：<克莱恩>先攻检定：rd20(12) + 敏捷(4) = 16 已加入先攻列表',
 
@@ -150,7 +148,6 @@ dictStrCustomNote = {
     'strGMErrNoTargetAdv': '【错误】.gmb/.gmp 未指定目标时的提示\n无变量\n示例：请指定技能或属性名称，如 .gmb力量',
     'strGMErrCheckFail': '【错误】.gm 检定发生异常时的提示\n变量：{error}=异常信息\n示例：检定失败: division by zero',
     'strGMErrSCFail': '【错误】.gmsc 检定发生异常时的提示\n变量：{error}=异常信息\n示例：理智检定失败: KeyError',
-    'strGMErrRefreshFail': '【错误】.gm 刷新发生异常时的提示\n变量：{error}=异常信息\n示例：更新失败: permission denied',
 }
 
 # ODC 兼容字段（保持接口一致）

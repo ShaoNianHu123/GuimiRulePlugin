@@ -301,13 +301,6 @@ def unity_reply(plugin_event, Proc):
             )
             replyMsg(plugin_event, help_text)
             return
-        # 刷新属性
-        if cmd_gm['target'] and cmd_gm['target'].strip() in ('刷新', '更新'):
-            reply_text = GuimiRulePlugin.function.refresh_derived_stats(
-                pcHash=pcHash, hagID=hagID, nick=nick, bot_hash=bot_hash
-            )
-            replyMsg(plugin_event, reply_text)
-            return
         # 用户未通过 .st temp gm 绑定卡片时的提示
         if pcHash is None:
             replyMsg(
