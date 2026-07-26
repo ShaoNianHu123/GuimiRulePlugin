@@ -2,6 +2,7 @@
 
 > 原 [OlivOS GuimiRulePlugin v1.1.0](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
 > 适用于https://github.com/Dice-Developer-Team/Dice
+！！注意！！本插件使用ai编程！！
 
 **支持特性：**
 - 手动加值 `.gm力量+2` / 绝对指定 `.gm力量5`
