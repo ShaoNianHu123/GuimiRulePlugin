@@ -27,12 +27,12 @@
 
 ### 部署步骤
 
-**两部分独立安装，缺一不可：**
+下载最新 Release 中的 `olivos.guimirulepluginX.X.X.zip`，解压后：
 
 | 文件 | 安装方式 | 说明 |
 |------|---------|------|
-| `olivos.guimiruleplugin` | 解压后guimiruleplugin.opk放入 OlivOS `plugin/` | 插件本体 |
-|gm.json放入 `unity/extend/template/` | 人物卡模板 |
+| `GuimiRulePlugin.opk` | 放入 OlivOS `plugin/` | 插件本体 |
+| `gm.json` | 放入 ODC `unity/extend/template/` | 人物卡模板 |
 
 
 ### 快速上手
