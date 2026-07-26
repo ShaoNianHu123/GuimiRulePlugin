@@ -31,7 +31,8 @@
 
 | 文件 | 安装方式 | 说明 |
 |------|---------|------|
-| `olivos.guimiruleplugin` | 解压后guimiruleplugin.opk放入 OlivOS `plugin/` | 插件本体 |gm.json放入 `unity/extend/template/` | 人物卡模板 |
+| `olivos.guimiruleplugin` | 解压后guimiruleplugin.opk放入 OlivOS `plugin/` | 插件本体 |
+|gm.json放入 `unity/extend/template/` | 人物卡模板 |
 
 
 ### 快速上手
