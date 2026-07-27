@@ -292,8 +292,9 @@ def perform_d20_check(pcHash, hagID, target: str, nick: str,
 
     # 仅 8 种属性名走属性检定，其它（含用户自定义）一律技能
     is_skill = target not in _ALL_ATTR_NAMES
+    # 属性→自身；技能→映射表查找，未知技能默认力量
     linked_attr_name = override_attr if override_attr else (
-        config.SKILL_ATTR_MAP.get(target, target) if is_skill else target
+        target if not is_skill else config.SKILL_ATTR_MAP.get(target, '力量')
     )
 
     # 读取卡片属性值
