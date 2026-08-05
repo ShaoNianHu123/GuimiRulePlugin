@@ -1,12 +1,12 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.1.0
+    诡秘之主 D20 规则插件 for Dice!  v1.1.1
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)
     GitHub: https://github.com/ShaoNianHu123
     QQ: 1690676242
 
-    从 OlivOS GuimiRulePlugin v1.1.0 移植
+    从 OlivOS GuimiRulePlugin v1.1.0 移植，v1.1.1 独立修订
 ]]
 
 -- ============================================================
@@ -99,7 +99,8 @@ local ATTRS_V4 = {
 local ALL_ATTR_NAMES = {}
 for _, a in ipairs(ATTRS_V3) do ALL_ATTR_NAMES[a.name] = true end
 for _, a in ipairs(ATTRS_V4) do ALL_ATTR_NAMES[a.name] = true end
-ALL_ATTR_NAMES["体型基数"] = {"体型基数", "体型基数"}
+ALL_ATTR_NAMES["体型基数"] = true
+ALL_ATTR_NAMES["灵性值"] = true  -- 灵性别名
 
 -- 技能 → 关联属性映射
 local SKILL_ATTR_MAP = {
@@ -165,7 +166,7 @@ local SAN_NAMES = {"理智", "san", "SAN", "sanity"}
 -- .gm 检定排除列表（特殊字段，不可直接检定）
 local GM_EXCLUDED_TARGETS = {
     ["序列"] = true, ["消化"] = true, ["消化度"] = true, ["位格"] = true,
-    ["理智"] = true, ["血量"] = true, ["血量上限"] = true, ["灵性"] = true,
+    ["理智"] = true, ["血量"] = true, ["血量上限"] = true, ["灵性"] = true, ["灵性值"] = true,
     ["神性补正"] = true,
 }
 
@@ -181,43 +182,47 @@ local SKILL_LEVELS = {
 }
 
 -- 帮助文本
-local HELP_TEXT = [[【诡秘之主D20规则 - 帮助】
-.诡秘 [数量]         随机生成人物属性（2d3，2~6）
-.诡秘4.0 [数量]      使用4.0预览属性表生成
-.gm<技能/属性>       D20技能或属性检定
+local HELP_TEXT = [[【诡秘之主D20规则 - 帮助】v1.1.0
+.诡秘 [数量]          随机生成人物属性（2d3，2~6）
+.诡秘4.0 [数量]       使用4.0预览属性表生成
+.gm <技能/属性>       D20技能或属性检定
   手动加值：.gm力量+2 / .gm力量5
-  改判属性：.gm驯兽/教育
-  奖励投：.gmb力量 / .gm 优势 力量
-  惩罚投：.gmp力量 / .gm 劣势 力量
-.gmsc [损失骰]        理智检定（rd20 vs 理智）
-  .gmsc                 默认损失 1/1d2
-  .gmsc 1d2/1d4         成功损失1d2，失败损失1d4
-.gmri                先攻检定（rd20 + 敏捷）
-.gminit list/.clr/del 先攻列表管理
-.gmsn                 查看角色卡摘要
+  改判属性：.gm驯兽/教育（改用教育替代默认力量）
+  奖励投：.gmb力量  惩罚投：.gmp力量
+  也可用 .gm 优势 <目标>  /  .gm 劣势 <目标>
+.gmsc [成功骰/失败骰]  理智检定（rd20 vs 理智）
+  默认：成功扣1  失败扣1d2
+  自定义：.gmsc 1d3/1d6
+.gmri / .gminit        先攻检定 / 先攻列表管理
+  .gminit list         查看  .gminit clr 清空  .gminit del <名>
+.gmsn                  角色卡摘要（hp/灵性/敏捷/san）
 
 —— Dice! 角色卡录入指令 ——
-.pc new <卡名>           新建角色卡
-.pc tag <卡名>           绑定本群使用的角色卡
-.nn <角色名>             设置角色名
-.st <属性/技能名> <值>   录入属性或技能等级(0~6)
+.pc new <卡名>            新建角色卡
+.pc tag <卡名>            绑定本群使用的角色卡
+.nn <角色名>              设置角色名
+.st <属性名> <值>         录入属性：.st 力量 5 / .st 序列 4
+.st <技能名> <等级>       录入技能等级（0未受训~6大师）
+  加值：-4 / +2 / +4 / +5 / +6 / +7 / +8
 
-—— 衍生属性录入（配合Excel计算） ——
-血量/灵性/理智/防御等衍生属性请使用配套Excel计算后手动录入：
-  .st 血量上限 43
-  .st 灵性 30
-  .st 物理防御 15
-  .st 位格 2  （0=低序列 1=中序列 2=圣者 3=天使 4=真神）
-  .st 序列 9
-  .st 消化 20
-  .st 体型基数 10
+—— 衍生属性录入（使用Excel计算后手动录入） ——
+  .st 血量上限 43       .st 灵性 30
+  .st 物理防御 15       .st 意志防御 12
+  .st 身体强度 14       .st 灵体强度 7
+  .st 移动力 12         .st 位格 2
+  .st 体型基数 10       .st 消化 20
+  位格：0=低序列  1=中序列  2=圣者  3=天使  3.5=天使之王  4=真神
 
-例：
+—— 示例 ——
   .pc new 克莱恩
   .nn 克莱恩
-  .st 力量 5
-  .st 序列 4
-  .st 格斗 2
+  .st 力量 5     .st 体质 4
+  .st 敏捷 3     .st 灵感 3
+  .st 意志 2     .st 序列 4
+  .st 消化 10    .st 格斗 2
+  .st 血量上限 64   .st 灵性 38
+  .st 位格 2     .st 体型基数 10
+  .gm 格斗
 ]]
 
 -- ============================================================
@@ -684,6 +689,7 @@ function gm_handle_gm_family(msg)
         end
         local dex = get_card_attr(gid, userID, "敏捷")
         local mp  = get_card_attr(gid, userID, "灵性")
+        if mp == -999 then mp = get_card_attr(gid, userID, "灵性值") end
         local san = get_card_san(gid, userID)
         local function vs(v)
             if v and v ~= 0 then return int_str(v) else return "?" end
