@@ -3,8 +3,8 @@
     "author": "少年狐 | https://github.com/ShaoNianHu123/GuimiRulePlugin | QQ: 1690676242",
     "namespace": "GuimiRulePlugin",
     "message_mode": "olivos_string",
-    "info": "诡秘之主D20跑团规则插件 v1.1.0 —— 移除自动刷新，改为Excel手动计算+.st录入",
-    "version": "1.1.0",
+    "info": "诡秘之主D20跑团规则插件 v1.1.1 —— 修复属性检定关联+技能等级加值+字段别名统一",
+    "version": "1.1.1",
     "svn": 1,
     "requireTemplate": {
         "name": "gm",
