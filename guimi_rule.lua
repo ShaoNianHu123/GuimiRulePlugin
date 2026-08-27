@@ -1,5 +1,5 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.1.1
+    诡秘之主 D20 规则插件 for Dice!  v1.1.2
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)
@@ -121,7 +121,7 @@ local SKILL_ATTR_MAP = {
     ["说服"] = "魅力", ["挑衅"] = "魅力", ["心理学"] = "魅力",
     ["心理引导"] = "魅力", ["表演"] = "魅力", ["乔装"] = "魅力",
     -- 灵感相关
-    ["聆听"] = "灵感", ["侦查"] = "灵感", ["搜索"] = "灵感",
+    ["聆听"] = "灵感", ["侦查"] = "灵感", ["侦察"] = "灵感", ["搜索"] = "灵感",
     ["读唇"] = "灵感", ["追踪"] = "灵感", ["机械维修"] = "灵感",
     ["贸易"] = "灵感", ["厨艺"] = {"厨艺", "敏捷"}, ["乐理"] = {"乐理", "魅力"},
     ["歌唱"] = "灵感", ["工艺制造"] = "灵感", ["神秘学"] = "灵感",
@@ -267,9 +267,20 @@ local function get_card_attr(gid, userID, stat_name)
     return 0
 end
 
+-- 技能别名（错字/异写兼容，读取角色卡时互通）
+local SKILL_ALIASES = {
+    ["侦察"] = "侦查",
+    ["侦查"] = "侦察",
+}
+
 local function get_card_skill(gid, userID, skill_name)
     local val = getPlayerCardAttr(userID, gid, skill_name, -999)
     if val and val ~= -999 then return val end
+    local alias = SKILL_ALIASES[skill_name]
+    if alias then
+        local val2 = getPlayerCardAttr(userID, gid, alias, -999)
+        if val2 and val2 ~= -999 then return val2 end
+    end
     return 0
 end
 
