@@ -11,3 +11,4 @@ Thumbs.db
 *.zip
 _extract_rulebook.py
 规则书/
+rulebook_dump.txt
