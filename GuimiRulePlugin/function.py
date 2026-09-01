@@ -113,6 +113,70 @@ def build_attr_reply(nick: str, count: int, is_v4: bool = False,
 
 # ===================== D20 检定 =====================
 
+def _edit_distance(a: str, b: str) -> int:
+    """
+    计算两个字符串的编辑距离（Levenshtein）。
+
+    字符级比较（中文按字符计）。长度差 > 1 时快速剪枝，
+    因为调用方只关心距离 ≤ 1 的相近字。
+    """
+    if abs(len(a) - len(b)) > 1:
+        return 99
+    m, n = len(a), len(b)
+    if m == 0:
+        return n
+    if n == 0:
+        return m
+    dp = list(range(n + 1))
+    for i in range(1, m + 1):
+        prev = dp[0]
+        dp[0] = i
+        for j in range(1, n + 1):
+            cur = dp[j]
+            if a[i - 1] == b[j - 1]:
+                dp[j] = prev
+            else:
+                dp[j] = min(dp[j] + 1, dp[j - 1] + 1, prev + 1)
+            prev = cur
+    return dp[n]
+
+
+def _skill_card_candidates(skill_name: str) -> list:
+    """
+    生成读取角色卡技能值时的候选键名。
+
+    返回 [标准名] + [别名表中映射到该标准名的所有错别字键]，
+    以兼容用户在卡片上录入了错别字/相近字的情况。
+    """
+    candidates = [skill_name]
+    for alias, std in config.SKILL_ALIAS_MAP.items():
+        if std == skill_name and alias not in candidates:
+            candidates.append(alias)
+    return candidates
+
+
+def _normalize_skill_name(name: str):
+    """
+    将用户输入的技能名联想为规则书标准技能名。
+
+    匹配优先级：直接命中 → 静态别名表 → 编辑距离 ≤ 1 的唯一候选。
+    无法可靠联想时返回 None（由调用方保留原输入，避免误伤自定义技能）。
+    """
+    if not name:
+        return None
+    if name in config.SKILL_ATTR_MAP:
+        return name
+    if name in config.SKILL_ALIAS_MAP:
+        return config.SKILL_ALIAS_MAP[name]
+    best = None
+    for skill in config.SKILL_ATTR_MAP:
+        if _edit_distance(name, skill) <= 1:
+            if best is not None:
+                return None  # 多个候选，不冒险联想
+            best = skill
+    return best
+
+
 def _get_user_stat(pcHash, hagID, stat_name: str) -> int:
     """
     从 OlivaDiceCore 角色卡中读取用户属性值。
@@ -136,15 +200,17 @@ def _get_user_skill(pcHash, hagID, skill_name: str) -> int:
     """
     从角色卡中读取用户技能值。
 
-    返回技能数值，若不存在则返回 0。
+    依次尝试标准技能名及其别名键（用户可能把卡片录成错别字/相近字），
+    返回第一个找到的值；若不存在则返回 0。
     """
     odc = _get_odc()
-    try:
-        val = odc.pcCard.pcCardDataGetBySkillName(pcHash, skill_name, hagID)
-        if val is not None:
-            return int(val)
-    except Exception:
-        pass
+    for name in _skill_card_candidates(skill_name):
+        try:
+            val = odc.pcCard.pcCardDataGetBySkillName(pcHash, name, hagID)
+            if val is not None:
+                return int(val)
+        except Exception:
+            continue
     return 0
 
 
@@ -482,6 +548,12 @@ def handle_gm_command(pcHash, hagID, target: str, nick: str,
     # 拒绝特殊/衍生字段的检定（在解析 clean_target 之后）
     if clean_target in config.GM_EXCLUDED_TARGETS:
         return f'<{nick}> "{clean_target}" 是衍生属性或特殊字段，无法直接检定。\n请使用 .gm <技能/属性名>，如 .gm 力量 或 .gm 格斗'
+
+    # 技能名联想归一化：错别字/相近字 → 标准技能名（如 侦察→侦查）
+    # 仅精确命中失败时才触发，自定义技能不受影响
+    normalized = _normalize_skill_name(clean_target)
+    if normalized is not None:
+        clean_target = normalized
 
     if clean_target is None:
         # 回退：理论上不应到达，但保留安全兜底
