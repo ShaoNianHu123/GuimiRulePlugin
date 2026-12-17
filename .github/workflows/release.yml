@@ -135,6 +135,10 @@ jobs:
       TAG: ${{ matrix.tag }}
       TITLE: ${{ matrix.title }}
       SHA: ${{ github.sha }}
+      # GitHub has one "Latest" badge. The unified repository's main runtime is
+      # OlivOS, so only that track owns the badge; the other two platform tracks
+      # remain independent and are linked by tag from the README.
+      MAKE_LATEST: ${{ matrix.platform == 'olivos' && 'true' || 'false' }}
     steps:
       - name: Check out full history and tags
         uses: actions/checkout@v5
@@ -199,7 +203,7 @@ jobs:
             --title "$TITLE" \
             --notes-file release-notes.md \
             --verify-tag \
-            --latest=false
+            --latest="$MAKE_LATEST"
 
       - name: Verify published asset list
         shell: bash

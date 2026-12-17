@@ -19,6 +19,7 @@
 - GitHub Release 页面自动附带的 `Source code (zip)` / `Source code (tar.gz)` 是源码归档，**不是**可直接安装的插件包。
 - 每个平台 Release 还提供未压缩的独立文件、`SHA256SUMS.txt` 和 `release-manifest.json`，可按需下载并校验。
 - OlivOS 的 `gm.json` 只有在放入 OlivaDiceCore 的人物卡模板目录后才会被识别；具体位置以你的 ODC 配置为准。
+- GitHub 只有一个 `Latest` 徽标，本仓库把它分配给作为主线运行时的 OlivOS；选择其他平台请使用上表的精确标签链接，不要只看 `Latest`。
 
 三端安装步骤分别见 [OlivOS 说明](platforms/olivos/README.md)、[SealDice 说明](platforms/sealdice/README.md)、[Dice! 说明](platforms/dice/README.md)。
 

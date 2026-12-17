@@ -62,6 +62,8 @@
 
 `push` 事件只接受形如 `refs/tags/<platform>-v<semver>` 的标签；`master` 分支推送不会进入发布任务。标签必须等于由该平台 `VERSION` 推导出的完整标签。
 
+GitHub 只允许一个 Release 带 `Latest` 徽标。本仓库把 `Latest` 分配给作为主线运行时的 OlivOS 发布；SealDice 和 Dice! 仍各自独立发布，但不会抢占该徽标，用户应从根 README 的平台表或精确标签进入。
+
 ## 手动触发（workflow_dispatch）
 
 在 Actions → `Release` → Run workflow 中提供：
