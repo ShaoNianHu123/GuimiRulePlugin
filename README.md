@@ -16,8 +16,6 @@
 
 ## 下载安装
 
-当前版本：**1.2.0**，三端安装包统一发布在 [v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0)。请下载下表中对应平台的安装包；GitHub 自动生成的 Source code 压缩包不是安装包。
-
 | 平台 | 安装包 | 安装方法 |
 | --- | --- | --- |
 | OlivOS（Python） | [olivos.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/v1.2.0/olivos.guimiruleplugin1.2.0.zip) | 需先安装 OlivOS 与 OlivaDiceCore。解压后把 `GuimiRulePlugin.opk` 放入 OlivOS 的 `plugin/` 目录，把 `gm.json` 放入 OlivaDiceCore 的人物卡模板目录。 |
