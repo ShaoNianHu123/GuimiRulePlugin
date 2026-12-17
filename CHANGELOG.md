@@ -1,6 +1,6 @@
 # 更新日志
 
-本文件记录三平台统一维护仓库的版本。各平台的详细变更在对应 `platforms/<name>/CHANGELOG.md`，旧平台仓库的历史标签和 Releases 继续保留。
+本文件记录三平台统一维护仓库的版本。各平台的详细变更在对应 `platforms/<name>/CHANGELOG.md`；已归档的 SealDice、Dice! 旧仓库继续保留各自的历史标签和 Releases。
 
 ## [1.2.0] - 2026-12-17
 

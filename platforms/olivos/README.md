@@ -5,7 +5,7 @@
 > **⚠️ 声明**：本插件由 **AI 辅助编程** 完成，使用 [olivos-plugin-developer](https://github.com/Desom-fu/OlivOS-Plugin-Skill) skill 开发，用于 **OlivOS** 框架。  
 > AI 不保证代码零缺陷，使用前请自行测试。
 
-本目录是 San 狐（ShaoNianHu123）原生 OlivOS/Python 实现的维护位置。1.2.0 是迁入统一仓库后的版本；对应迁移前逻辑基线为 v1.1.2，本版未改业务逻辑。历史变更见[平台 CHANGELOG](CHANGELOG.md)，迁移前的旧 Release 仍保留在原归档仓库。
+本目录是 San 狐（ShaoNianHu123）原生 OlivOS/Python 实现的维护位置。1.2.0 是迁入统一仓库后的版本；对应迁移前逻辑基线为 v1.1.2，本版未改业务逻辑。历史变更见[平台 CHANGELOG](CHANGELOG.md)；主仓库的旧 Release 已合并清理，只保留统一版本发行页。
 
 ## 功能
 
