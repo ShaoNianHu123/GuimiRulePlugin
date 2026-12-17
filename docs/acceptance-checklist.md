@@ -54,6 +54,6 @@
 
 ## 记录与结论
 
-- 记录每个平台的宿主版本、插件包 SHA-256（来自对应 Release 的 `release-manifest.json` 或 `SHA256SUMS.txt`）、验收人和日期。
+- 记录每个平台的宿主版本、插件包 SHA-256（来自统一 `v<version>` Release 的 `release-manifest.json` 或 `SHA256SUMS.txt`）、验收人和日期。
 - 任一失败项：先在旧版本（旧仓库 Release）复测，区分"迁移引入"与"迁移前已有"；迁移引入的问题应修复并重新发版，不要修改旧仓库标签。
 - 全部通过后，再归档 `GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 旧仓库，并在其首页保留指向本仓库和 1.2.0 Release 的说明。归档动作不由 CI 自动完成。

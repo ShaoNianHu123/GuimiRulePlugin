@@ -3,23 +3,11 @@ name: Release
 on:
   push:
     tags:
-      - "olivos-v*"
-      - "sealdice-v*"
-      - "dice-v*"
+      - "v*"
   workflow_dispatch:
     inputs:
-      platforms:
-        description: "发布哪些平台"
-        type: choice
-        required: true
-        default: all
-        options:
-          - all
-          - olivos
-          - sealdice
-          - dice
       dry_run:
-        description: "只构建并上传 workflow artifact，不创建标签或 Release"
+        description: "只构建、打包并上传 workflow artifact，不创建标签或 Release"
         type: boolean
         required: true
         default: true
@@ -28,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -38,7 +26,9 @@ jobs:
     timeout-minutes: 10
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
-      matrix: ${{ steps.plan.outputs.matrix }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      title: ${{ steps.plan.outputs.title }}
     steps:
       - name: Check out full history and tags
         uses: actions/checkout@v5
@@ -50,13 +40,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compute platform matrix
+      - name: Compute unified release plan
         id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
-          PLATFORMS: ${{ inputs.platforms || 'all' }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
@@ -64,8 +53,7 @@ jobs:
             --event "$EVENT_NAME" \
             --ref "$REF" \
             --sha "$SHA" \
-            --platforms "${PLATFORMS:-all}" \
-            --dry-run "${DRY_RUN:-false}"
+            --dry-run "$DRY_RUN"
 
   checks:
     name: Full CI checks
@@ -74,17 +62,14 @@ jobs:
       contents: read
 
   build:
-    name: Build ${{ matrix.platform }} ${{ matrix.version }}
+    name: Build unified release v${{ needs.plan.outputs.version }}
     needs:
       - plan
       - checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Check out release commit
         uses: actions/checkout@v5
@@ -97,26 +82,32 @@ jobs:
       - name: Re-check versions at this commit
         run: python tools/check_versions.py
 
-      - name: Build, package and verify selected platform
-        env:
-          PLATFORM: ${{ matrix.platform }}
+      - name: Build all three platforms
         shell: bash
         run: |
           set -euo pipefail
-          python "tools/build_${PLATFORM}.py"
-          python tools/package_release.py --platform "$PLATFORM" --commit "$GITHUB_SHA"
-          python tools/verify_release_bundle.py --platform "$PLATFORM"
+          python tools/build_olivos.py
+          python tools/build_sealdice.py
+          python tools/build_dice.py
 
-      - name: Upload verified release files
+      - name: Package and verify one unified release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/package_release.py --src dist --out dist/release --commit "$GITHUB_SHA"
+          python tools/verify_release_bundle.py --dir dist/release
+          find dist/release -maxdepth 1 -type f -printf '%f\n' | sort
+
+      - name: Upload verified unified release files
         uses: actions/upload-artifact@v4
         with:
-          name: guimi-release-${{ matrix.platform }}-${{ github.sha }}
-          path: dist/${{ matrix.platform }}/
+          name: guimi-release-${{ github.sha }}
+          path: dist/release/
           if-no-files-found: error
           retention-days: 14
 
   publish:
-    name: Publish ${{ matrix.platform }} ${{ matrix.version }}
+    name: Publish unified release ${{ needs.plan.outputs.tag }}
     needs:
       - plan
       - build
@@ -125,20 +116,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       GH_TOKEN: ${{ github.token }}
-      PLATFORM: ${{ matrix.platform }}
-      TAG: ${{ matrix.tag }}
-      TITLE: ${{ matrix.title }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      TITLE: ${{ needs.plan.outputs.title }}
       SHA: ${{ github.sha }}
-      # GitHub has one "Latest" badge. The unified repository's main runtime is
-      # OlivOS, so only that track owns the badge; the other two platform tracks
-      # remain independent and are linked by tag from the README.
-      MAKE_LATEST: ${{ matrix.platform == 'olivos' && 'true' || 'false' }}
     steps:
       - name: Check out full history and tags
         uses: actions/checkout@v5
@@ -150,25 +132,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download verified release files
+      - name: Download verified unified release files
         uses: actions/download-artifact@v4
         with:
-          name: guimi-release-${{ matrix.platform }}-${{ github.sha }}
-          path: dist/${{ matrix.platform }}/
+          name: guimi-release-${{ github.sha }}
+          path: dist/release/
 
       - name: Re-verify downloaded files
-        run: python tools/verify_release_bundle.py --platform "$PLATFORM"
+        run: python tools/verify_release_bundle.py --dir dist/release
 
-      - name: Render release notes
-        run: python tools/release_notes.py --platform "$PLATFORM" --out release-notes.md
+      - name: Render unified release notes
+        run: python tools/release_notes.py --out release-notes.md
 
       - name: Ensure tag exists at this commit
         shell: bash
         run: |
           set -euo pipefail
-          # actions/checkout may already have materialized the annotated tag as a
-          # local ref. Refresh tags with --force so a same-commit fetch cannot fail
-          # with "would clobber existing tag" before the target check below runs.
+          # Refresh tags with --force so a same-commit fetch cannot fail with
+          # "would clobber existing tag" before the target check below runs.
           git fetch origin --tags --force
           if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
             existing="$(git rev-list -n 1 "refs/tags/$TAG")"
@@ -196,20 +177,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t assets < <(find "dist/$PLATFORM" -maxdepth 1 -type f -print | sort)
+          mapfile -t assets < <(find dist/release -maxdepth 1 -type f -print | sort)
           printf 'Publishing %s with %s assets:\n' "$TAG" "${#assets[@]}"
           printf '  %s\n' "${assets[@]}"
           gh release create "$TAG" "${assets[@]}" \
             --title "$TITLE" \
             --notes-file release-notes.md \
             --verify-tag \
-            --latest="$MAKE_LATEST"
+            --latest=true
 
       - name: Verify published asset list
         shell: bash
         run: |
           set -euo pipefail
-          gh release view "$TAG" --json assets,isDraft --jq '[.assets[].name] | sort | join("\n")' > published-assets.txt
-          find "dist/$PLATFORM" -maxdepth 1 -type f -printf '%f\n' | sort > expected-assets.txt
+          gh release view "$TAG" --json assets,isDraft,isLatest,tagName > published-release.json
+          python - <<'PY'
+          import json
+          import os
+
+          with open("published-release.json", encoding="utf-8") as handle:
+              release = json.load(handle)
+          assert release["tagName"] == os.environ["TAG"]
+          assert release["isDraft"] is False
+          assert release["isLatest"] is True
+          print("latest release:", release["tagName"])
+          print("\n".join(sorted(asset["name"] for asset in release["assets"])))
+          PY
+          gh release view "$TAG" --json assets --jq '[.assets[].name] | sort | join("\n")' > published-assets.txt
+          find dist/release -maxdepth 1 -type f -printf '%f\n' | sort > expected-assets.txt
           diff -u expected-assets.txt published-assets.txt
           cat published-assets.txt

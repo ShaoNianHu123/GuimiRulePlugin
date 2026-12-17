@@ -28,7 +28,7 @@
 - `__pycache__/`、`*.pyc`、`*.pyo`、`_temp_opk/` 等生成缓存。
 - 旧仓库已有的 `.opk`、`.zip` 等构建产物，以及 `node_modules/`。
 - 旧 Dice! 仓库的 `_extract_rulebook.py` 不再作为插件运行时文件保留；其"仅依赖 Python 标准库、从 Docx 提取文本"的用途由 `tools/rulebook-extract/extract_docx.py` 参数化重写（输入/输出可指定），不参与插件发行包。
-- 旧仓库分支/标签不原样复制到新仓库，避免和新的平台前缀标签混淆；旧仓库本身继续保留这些历史。
+- 旧仓库分支/标签不原样复制到新仓库，避免和统一版本标签混淆；旧仓库本身继续保留这些历史。
 
 ## 1.2.0 的版本改动边界
 
@@ -44,13 +44,13 @@
 ## 历史保留
 
 - 新仓库 `master` 上，SealDice 与 Dice! 的原提交历史位于各自 `platforms/*` 子树；后续移动/改版本会产生新的提交，不重写已导入历史。
-- 三个旧仓库的 Releases、标签和提交保留。`GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 在 1.2.0 发布并完成真实宿主验收后，已于 2026-12-17 由维护者手动归档为只读，首页保留迁移指引。
-- 新仓库的标签使用 `olivos-v<version>`、`sealdice-v<version>`、`dice-v<version>`，不会与旧仓库标签冲突。
+- 归档的 `GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 两个旧仓库的 Releases、标签和提交保留。它们在 1.2.0 发布并完成真实宿主验收后，已于 2026-12-17 由维护者手动归档为只读，首页保留迁移指引。
+- 统一仓库的发行使用唯一版本标签 `v<version>`（如 `v1.2.0`）和同名 Release，三端安装包在同一个 Release 中发布。迁移初期试用过的 `olivos-v1.2.0`、`sealdice-v1.2.0`、`dice-v1.2.0` 平台前缀标签及对应 Release 已合并清理，不再触发发布。
 
 ## 验收与归档
 
 - 2026-12-17：维护者反馈已在真实宿主环境完成测试，未发现迁移相关问题，并据此确认通过验收。
-- 同日将 `ShaoNianHu123/GuimiRulePlugin-Seal` 与 `ShaoNianHu123/GuimiRulePlugin-Dice` 归档为只读（GitHub `archived: true`）；两个仓库的 README 首页均保留指向主仓库、对应平台目录和 1.2.0 Release 的迁移指引。
+- 同日将 `ShaoNianHu123/GuimiRulePlugin-Seal` 与 `ShaoNianHu123/GuimiRulePlugin-Dice` 归档为只读（GitHub `archived: true`）；两个仓库的 README 首页均保留指向主仓库、对应平台目录和主仓库统一 `v1.2.0` Release 的迁移指引。
 - 归档只停止旧仓库的独立开发，未删除仓库、标签、Release 或历史提交；主仓库 `ShaoNianHu123/GuimiRulePlugin` 继续正常维护。
 - 本记录只记载维护者的整体验收确认，未补造具体宿主版本、逐项测试结果或验收人信息；原验收清单保留，供后续版本继续使用。
 

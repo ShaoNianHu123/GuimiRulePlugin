@@ -1,6 +1,6 @@
 # 诡秘之主 D20 规则 —— 海豹（SealDice）移植版
 
-当前统一版本：**1.2.0**。发布页：[sealdice-v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/sealdice-v1.2.0)。
+当前统一版本：**1.2.0**。三端共用发布页：[v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0)。
 
 原 [GuimiRulePlugin](https://github.com/ShaoNianHu123/GuimiRulePlugin)（OlivOS/Python）的 SeaDice JavaScript 移植版；原独立仓库为 [GuimiRulePlugin-Seal](https://github.com/ShaoNianHu123/GuimiRulePlugin-Seal)。1.2.0 是迁入统一仓库后的版本，对应迁移前逻辑基线 **v1.0.1**，本版未改业务逻辑。
 
@@ -62,7 +62,7 @@
 
 ## 安装
 
-从 [sealdice-v1.2.0 发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/sealdice-v1.2.0) 下载 `sealdice.guimiruleplugin1.2.0.zip`（内含 `guimi_rule.js`），或直接下载独立的 `guimi_rule.js`：
+从 [v1.2.0 统一发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0) 下载 `sealdice.guimiruleplugin1.2.0.zip`（内含 `guimi_rule.js`）：
 
 1. 将 `guimi_rule.js` 放入 SealDice 的 `data/plugin/` 目录。
 2. 重启 SealDice，或在 WebUI 中重载 JavaScript 插件。
@@ -82,10 +82,9 @@
 node --check platforms/sealdice/guimi_rule.js
 node platforms/sealdice/tests/plugin.test.js
 python tools/build_sealdice.py
-python tools/package_release.py --platform sealdice --commit HEAD
 ```
 
-测试用 Node.js 标准库加载脚本并用替身 `seal` 对象固定变量、随机数与配置，不依赖真实 SealDice。`dist/` 不入库。发布步骤见[发布流程](../../docs/release-process.md)。
+测试用 Node.js 标准库加载脚本并用替身 `seal` 对象固定变量、随机数与配置，不依赖真实 SealDice。`dist/` 不入库。三端安装包、统一清单和校验文件由[发布流程](../../docs/release-process.md)一起组装。
 
 ## 参考
 

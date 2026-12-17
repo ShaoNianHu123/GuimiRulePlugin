@@ -11,7 +11,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.common import PLATFORMS, PLATFORM_ORDER, ROOT, read_text, tag_name
+from tools.common import PLATFORMS, PLATFORM_ORDER, ROOT, read_text, release_tag, unified_version
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -28,6 +28,11 @@ def _require_contains(errors: list[str], text: str, needle: str, hint: str) -> N
         errors.append(f"{hint}: missing {needle!r}")
 
 
+def _require_release_reference(errors: list[str], text: str, tag: str, hint: str) -> None:
+    if f"/releases/tag/{tag}" not in text and f"/releases/download/{tag}/" not in text:
+        errors.append(f"{hint}: missing release tag or download link for {tag}")
+
+
 def validate_platform(platform: str, root: Path = ROOT) -> list[str]:
     """Validate one platform and its README/changelog. Returns human-readable errors."""
     meta = PLATFORMS[platform]
@@ -42,7 +47,7 @@ def validate_platform(platform: str, root: Path = ROOT) -> list[str]:
         errors.append(f"{version_path}: invalid SemVer {version!r}")
         return errors
 
-    tag = tag_name(platform, version)
+    tag = release_tag(version)
     changelog = source_dir / "CHANGELOG.md"
     if not changelog.is_file():
         errors.append(f"{changelog}: missing")
@@ -114,17 +119,17 @@ def validate_platform(platform: str, root: Path = ROOT) -> list[str]:
     if not root_readme.is_file():
         errors.append(f"{root_readme}: missing")
     else:
-        _require_contains(
+        _require_release_reference(
             errors,
             read_text(root_readme),
-            f"/releases/tag/{tag}",
+            tag,
             f"{root_readme}: current release link for {platform}",
         )
     if readme.is_file():
-        _require_contains(
+        _require_release_reference(
             errors,
             read_text(readme),
-            f"/releases/tag/{tag}",
+            tag,
             f"{readme}: current release link for {platform}",
         )
     return errors
@@ -132,6 +137,16 @@ def validate_platform(platform: str, root: Path = ROOT) -> list[str]:
 
 def validate_all(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
+    versions: dict[str, str] = {}
+    for platform in PLATFORM_ORDER:
+        path = root / PLATFORMS[platform]["source_dir"] / "VERSION"
+        if path.is_file():
+            versions[platform] = read_text(path).strip()
+    if len(versions) == len(PLATFORM_ORDER):
+        try:
+            unified_version(versions)
+        except ValueError as exc:
+            errors.append(str(exc))
     for platform in PLATFORM_ORDER:
         errors.extend(validate_platform(platform, root=root))
     return errors

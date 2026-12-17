@@ -8,7 +8,8 @@
 
 - 将 OlivOS、SealDice、Dice! 三个插件项目迁入同一仓库，分别置于 `platforms/olivos`、`platforms/sealdice`、`platforms/dice`；SealDice 与 Dice! 保留原有 Git 提交历史。
 - 统一三个平台的版本号为 `1.2.0`：新增各平台 `VERSION`，并同步 OlivOS 的 `app.json`、`gm.json`，SealDice 的脚本头与 `seal.ext.new` 版本，Dice! 的脚本头版本。
-- 首次建立统一的 CI、按平台标签发布流程、离线行为回归测试、发布清单与 SHA-256 校验文件。
+- 首次建立统一的 CI、三端统一版本标签发布流程、离线行为回归测试。每个版本只创建一个 Release，同时包含 OlivOS、SealDice、Dice! 三个安装包，以及统一清单和 SHA-256 校验文件。
+- 合并发行页：三个平台原有的 1.2.0 平台前缀 Release 和历史版本 Release 已清理，统一版本的安装包只发布在 `v1.2.0` Release；各端历史变更继续保留在 CHANGELOG，归档旧仓库的历史 Releases 不动。
 - 三个平台共用一份规则书资料，放在 `docs/rulebook/`；OlivOS 的 `gm.json` 仍与插件包一起发布。
 
 ### 兼容性说明
@@ -19,4 +20,4 @@
 
 ## [未发布]
 
-- 后续平台修复与功能变更按[发布流程](docs/release-process.md)在对应平台 `CHANGELOG.md` 记录。
+- 后续平台修复与功能变更按[发布流程](docs/release-process.md)在对应平台 `CHANGELOG.md` 记录；三端版本一致后，以同一个 `v<version>` 标签和 Release 交付。

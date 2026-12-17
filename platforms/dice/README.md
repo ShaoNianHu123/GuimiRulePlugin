@@ -1,6 +1,6 @@
 # 诡秘之主 D20 规则 —— Dice!（Lua）移植版
 
-当前统一版本：**1.2.0**。发布页：[dice-v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/dice-v1.2.0)。
+当前统一版本：**1.2.0**。三端共用发布页：[v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0)。
 
 原 [OlivOS GuimiRulePlugin](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**；原独立仓库为 [GuimiRulePlugin-Dice](https://github.com/ShaoNianHu123/GuimiRulePlugin-Dice)。适用于 [Dice!](https://github.com/Dice-Developer-Team/Dice)。1.2.0 是迁入统一仓库后的版本，对应迁移前逻辑基线 **v1.1.3**，本版未改业务逻辑。
 
@@ -40,7 +40,7 @@ SC 默认成功损 1、失败损 1d2；判定成功条件为 `1d20 ≤ 当前理
 
 ## 安装
 
-从 [dice-v1.2.0 发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/dice-v1.2.0) 下载 `dice.guimiruleplugin1.2.0.zip`（内含 `guimi_rule.lua`），或直接下载独立的 `guimi_rule.lua`：
+从 [v1.2.0 统一发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0) 下载 `dice.guimiruleplugin1.2.0.zip`（内含 `guimi_rule.lua`）：
 
 把 `guimi_rule.lua` 放入 Dice! 的 `plugin/` 目录，重启 Dice! 即可：
 
@@ -88,10 +88,9 @@ Dice! 原生支持 `.st` 录入角色卡，无需额外命令：
 ```bash
 lua5.4 platforms/dice/tests/test_guimi.lua
 python tools/build_dice.py
-python tools/package_release.py --platform dice --commit HEAD
 ```
 
-测试用替身全局函数提供 `ranint`、角色卡/群配置存储和玩家名，不依赖真实 Dice!。没有 Lua 运行时则不能执行脚本测试；CI 在 Ubuntu 上安装 Lua 5.4，本地迁移环境另用嵌入式 Lua 5.5 跑通同一测试，真实宿主以其自身 Lua 运行时为准。`dist/` 不入库。发布步骤见[发布流程](../../docs/release-process.md)。
+测试用替身全局函数提供 `ranint`、角色卡/群配置存储和玩家名，不依赖真实 Dice!。没有 Lua 运行时则不能执行脚本测试；CI 在 Ubuntu 上安装 Lua 5.4，本地迁移环境另用嵌入式 Lua 5.5 跑通同一测试，真实宿主以其自身 Lua 运行时为准。`dist/` 不入库。三端安装包、统一清单和校验文件由[发布流程](../../docs/release-process.md)一起组装。
 
 ## 历史
 

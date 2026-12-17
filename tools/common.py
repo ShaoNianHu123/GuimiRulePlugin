@@ -17,19 +17,16 @@ CHECKSUM_NAME = "SHA256SUMS.txt"
 PLATFORMS = {
     "olivos": {
         "display_name": "OlivOS/Python",
-        "tag_prefix": "olivos-v",
         "source_dir": "platforms/olivos",
         "bundle_stem": "olivos.guimiruleplugin",
     },
     "sealdice": {
         "display_name": "SealDice/JS",
-        "tag_prefix": "sealdice-v",
         "source_dir": "platforms/sealdice",
         "bundle_stem": "sealdice.guimiruleplugin",
     },
     "dice": {
         "display_name": "Dice!/Lua",
-        "tag_prefix": "dice-v",
         "source_dir": "platforms/dice",
         "bundle_stem": "dice.guimiruleplugin",
     },
@@ -66,24 +63,29 @@ def bundle_name(platform: str, version: str) -> str:
     return f"{PLATFORMS[platform]['bundle_stem']}{version}.zip"
 
 
-def tag_name(platform: str, version: str) -> str:
-    return f"{PLATFORMS[platform]['tag_prefix']}{version}"
+def unified_version(versions: dict[str, str] | None = None) -> str:
+    """Return the one version shared by all platforms, or reject a mixed-version tree."""
+    if versions is None:
+        versions = {platform: platform_version(platform) for platform in PLATFORM_ORDER}
+    unique = set(versions.values())
+    if len(unique) != 1:
+        details = ", ".join(f"{platform}={versions.get(platform)}" for platform in PLATFORM_ORDER)
+        raise ValueError(f"platform versions must match for a unified release: {details}")
+    return next(iter(unique))
 
 
-def release_title(platform: str, version: str) -> str:
-    return f"[{PLATFORMS[platform]['display_name']}] v{version}"
+def release_tag(version: str) -> str:
+    return f"v{version}"
 
 
-def release_attachments(platform: str, version: str) -> list[str]:
-    """Attachment names in deterministic order (checksums/manifest excluded)."""
-    bundle = bundle_name(platform, version)
-    if platform == "olivos":
-        return [bundle, OLIVOS_OPK, OLIVOS_TEMPLATE]
-    if platform == "sealdice":
-        return [bundle, SEALDICE_SCRIPT]
-    if platform == "dice":
-        return [bundle, DICE_SCRIPT]
-    raise ValueError(f"unknown platform: {platform}")
+def release_title(version: str) -> str:
+    return f"诡秘之主 D20 跑团规则插件 v{version}"
+
+
+def release_attachments() -> list[str]:
+    """The three platform bundles published in the single unified release, in display order."""
+    version = unified_version()
+    return [bundle_name(platform, version) for platform in PLATFORM_ORDER]
 
 
 def sha256_bytes(data: bytes) -> str:

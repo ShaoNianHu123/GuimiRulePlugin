@@ -1,11 +1,11 @@
 # 诡秘之主 D20 跑团规则插件 · OlivOS（Python）版
 
-当前统一版本：**1.2.0**。发布页：[olivos-v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/olivos-v1.2.0)。
+当前统一版本：**1.2.0**。三端共用发布页：[v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0)。
 
 > **⚠️ 声明**：本插件由 **AI 辅助编程** 完成，使用 [olivos-plugin-developer](https://github.com/Desom-fu/OlivOS-Plugin-Skill) skill 开发，用于 **OlivOS** 框架。  
 > AI 不保证代码零缺陷，使用前请自行测试。
 
-本目录是 San 狐（ShaoNianHu123）原生 OlivOS/Python 实现的维护位置。1.2.0 是迁入统一仓库后的版本；对应迁移前逻辑基线为 v1.1.2，本版未改业务逻辑。历史版本和原 Releases 在 [GuimiRulePlugin](https://github.com/ShaoNianHu123/GuimiRulePlugin) 仓库保留。
+本目录是 San 狐（ShaoNianHu123）原生 OlivOS/Python 实现的维护位置。1.2.0 是迁入统一仓库后的版本；对应迁移前逻辑基线为 v1.1.2，本版未改业务逻辑。历史变更见[平台 CHANGELOG](CHANGELOG.md)，迁移前的旧 Release 仍保留在原归档仓库。
 
 ## 功能
 
@@ -35,7 +35,7 @@
 
 ### 部署步骤
 
-从 [olivos-v1.2.0 发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/olivos-v1.2.0) 下载 `olivos.guimiruleplugin1.2.0.zip`（也可分别下载独立文件），解压后：
+从 [v1.2.0 统一发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0) 下载 `olivos.guimiruleplugin1.2.0.zip`，解压后：
 
 | 文件 | 安装方式 | 说明 |
 |------|---------|------|
@@ -64,7 +64,6 @@
 ```bash
 python -m unittest discover -s platforms/olivos/tests -p "test_*.py"
 python tools/build_olivos.py
-python tools/package_release.py --platform olivos --commit HEAD
 ```
 
-`olivos.guimiruleplugin<version>.zip` 内含 `GuimiRulePlugin.opk` 和 `gm.json`；`.opk` 是目录源码的确定性 zip。`dist/` 不入库。完整发布步骤见[发布流程](../../docs/release-process.md)，迁移边界见[迁移记录](../../docs/migration-notes.md)。
+`olivos.guimiruleplugin<version>.zip` 内含 `GuimiRulePlugin.opk` 和 `gm.json`；`.opk` 是目录源码的确定性 zip。`dist/` 不入库。三端安装包、统一清单和校验文件由[发布流程](../../docs/release-process.md)一起组装；迁移边界见[迁移记录](../../docs/migration-notes.md)。

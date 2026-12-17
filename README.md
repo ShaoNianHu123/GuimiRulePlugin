@@ -14,13 +14,15 @@
 
 ## 下载安装
 
-当前版本：**1.2.0**。请下载下表中对应平台的安装包；GitHub 自动生成的 Source code 压缩包不是安装包。
+当前版本：**1.2.0**，三端安装包统一发布在 [v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/v1.2.0)。请下载下表中对应平台的安装包；GitHub 自动生成的 Source code 压缩包不是安装包。
 
 | 平台 | 安装包 | 安装方法 |
 | --- | --- | --- |
-| OlivOS（Python） | [olivos.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/olivos-v1.2.0/olivos.guimiruleplugin1.2.0.zip) | 需先安装 OlivOS 与 OlivaDiceCore。解压后把 `GuimiRulePlugin.opk` 放入 OlivOS 的 `plugin/` 目录，把 `gm.json` 放入 OlivaDiceCore 的人物卡模板目录。 |
-| SealDice／海豹（JavaScript） | [sealdice.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/sealdice-v1.2.0/sealdice.guimiruleplugin1.2.0.zip) | 解压后把 `guimi_rule.js` 放入 SealDice 的 `data/plugin/` 目录，重载插件，再在群内发送 `.ext GuimiRulePlugin on` 开启。 |
-| Dice!（Lua） | [dice.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/dice-v1.2.0/dice.guimiruleplugin1.2.0.zip) | 解压后把 `guimi_rule.lua` 放入 Dice! 的 `plugin/` 目录，重启 Dice! 即可。 |
+| OlivOS（Python） | [olivos.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/v1.2.0/olivos.guimiruleplugin1.2.0.zip) | 需先安装 OlivOS 与 OlivaDiceCore。解压后把 `GuimiRulePlugin.opk` 放入 OlivOS 的 `plugin/` 目录，把 `gm.json` 放入 OlivaDiceCore 的人物卡模板目录。 |
+| SealDice／海豹（JavaScript） | [sealdice.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/v1.2.0/sealdice.guimiruleplugin1.2.0.zip) | 解压后把 `guimi_rule.js` 放入 SealDice 的 `data/plugin/` 目录，重载插件，再在群内发送 `.ext GuimiRulePlugin on` 开启。 |
+| Dice!（Lua） | [dice.guimiruleplugin1.2.0.zip](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/download/v1.2.0/dice.guimiruleplugin1.2.0.zip) | 解压后把 `guimi_rule.lua` 放入 Dice! 的 `plugin/` 目录，重启 Dice! 即可。 |
+
+同一 Release 还附有 `release-manifest.json` 和 `SHA256SUMS.txt`，可用于校验安装包。
 
 各平台的完整安装步骤、数据录入和指令列表见：[OlivOS 说明](platforms/olivos/README.md) · [SealDice 说明](platforms/sealdice/README.md) · [Dice! 说明](platforms/dice/README.md)。
 

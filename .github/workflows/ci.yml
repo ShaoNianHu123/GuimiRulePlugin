@@ -56,18 +56,16 @@ jobs:
       - name: Run release-tool tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Build, package and verify all three platforms
+      - name: Build all platforms and verify the unified release
         shell: bash
         run: |
           set -euo pipefail
           python tools/build_olivos.py
           python tools/build_sealdice.py
           python tools/build_dice.py
-          for platform in olivos sealdice dice; do
-            python tools/package_release.py --platform "$platform" --commit "$GITHUB_SHA"
-            python tools/verify_release_bundle.py --platform "$platform"
-          done
-          find dist -maxdepth 2 -type f -print | sort
+          python tools/package_release.py --src dist --out dist/release --commit "$GITHUB_SHA"
+          python tools/verify_release_bundle.py --dir dist/release
+          find dist/release -maxdepth 1 -type f -print | sort
 
       - name: Upload release candidates
         uses: actions/upload-artifact@v4
