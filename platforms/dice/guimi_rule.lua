@@ -1,5 +1,5 @@
 --[[
-    诡秘之主 D20 规则插件 for Dice!  v1.1.3
+    诡秘之主 D20 规则插件 for Dice!  v1.2.0
     plugin 单文件版 —— 放入 Dice! 的 plugin/ 目录即可
 
     作者: 少年狐 (ShaoNianHu123)

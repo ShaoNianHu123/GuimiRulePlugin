@@ -1,0 +1,309 @@
+"""Regression tests for version checks, packaging, release plans and notes."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools import build_dice, build_olivos, build_sealdice  # noqa: E402
+from tools.check_versions import validate_all, validate_platform  # noqa: E402
+from tools.common import (  # noqa: E402
+    CHECKSUM_NAME,
+    MANIFEST_NAME,
+    OLIVOS_OPK,
+    PLATFORM_ORDER,
+    bundle_name,
+    platform_version,
+    release_attachments,
+    release_title,
+    tag_name,
+    write_reproducible_zip,
+)
+from tools.package_release import package_release  # noqa: E402
+from tools.release_notes import build_release_notes, extract_changelog_section  # noqa: E402
+from tools.release_plan import compute_plan, parse_bool, select_platforms  # noqa: E402
+from tools.verify_release_bundle import verify_release_bundle  # noqa: E402
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+TEMP_ROOT = ROOT / ".tmp" / "release-tool-tests"
+BUILDERS = {
+    "olivos": build_olivos.build,
+    "sealdice": build_sealdice.build,
+    "dice": build_dice.build,
+}
+
+
+def _temporary_directory() -> tempfile.TemporaryDirectory:
+    """Keep test scratch files inside the workspace (Windows sandboxes may block %TEMP%)."""
+    TEMP_ROOT.mkdir(parents=True, exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=TEMP_ROOT)
+
+
+def _zip_members(path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(path) as archive:
+        members = {}
+        for info in archive.infolist():
+            members[info.filename] = archive.read(info)
+            if info.date_time != (1980, 1, 1, 0, 0, 0):
+                raise AssertionError(f"non-deterministic timestamp for {info.filename}: {info.date_time}")
+            if (info.external_attr >> 16) & 0o777 != 0o644:
+                raise AssertionError(f"non-deterministic mode for {info.filename}: {info.external_attr:#o}")
+        return members
+
+
+class NamingContractTests(unittest.TestCase):
+    def test_ascii_asset_and_tag_names(self) -> None:
+        self.assertEqual(bundle_name("olivos", "1.2.0"), "olivos.guimiruleplugin1.2.0.zip")
+        self.assertEqual(bundle_name("sealdice", "1.2.0"), "sealdice.guimiruleplugin1.2.0.zip")
+        self.assertEqual(bundle_name("dice", "1.2.0"), "dice.guimiruleplugin1.2.0.zip")
+        self.assertEqual(tag_name("olivos", "1.2.0"), "olivos-v1.2.0")
+        self.assertEqual(tag_name("sealdice", "1.2.0"), "sealdice-v1.2.0")
+        self.assertEqual(tag_name("dice", "1.2.0"), "dice-v1.2.0")
+        self.assertEqual(release_title("olivos", "1.2.0"), "[OlivOS/Python] v1.2.0")
+        self.assertEqual(release_attachments("olivos", "1.2.0"), [
+            "olivos.guimiruleplugin1.2.0.zip",
+            "GuimiRulePlugin.opk",
+            "gm.json",
+        ])
+        self.assertEqual(
+            release_attachments("sealdice", "1.2.0"),
+            ["sealdice.guimiruleplugin1.2.0.zip", "guimi_rule.js"],
+        )
+        self.assertEqual(
+            release_attachments("dice", "1.2.0"),
+            ["dice.guimiruleplugin1.2.0.zip", "guimi_rule.lua"],
+        )
+
+
+class PackagingTests(unittest.TestCase):
+    def test_all_platforms_build_package_verify_and_are_reproducible(self) -> None:
+        with _temporary_directory() as temp_dir:
+            temp = Path(temp_dir)
+            for platform in PLATFORM_ORDER:
+                with self.subTest(platform=platform):
+                    out = temp / platform
+                    BUILDERS[platform](out)
+                    package_release(platform, out, COMMIT)
+                    self.assertEqual(verify_release_bundle(platform, out), [])
+
+                    expected = set(release_attachments(platform, platform_version(platform)))
+                    expected |= {MANIFEST_NAME, CHECKSUM_NAME}
+                    self.assertEqual({path.name for path in out.iterdir()}, expected)
+
+                    manifest = json.loads((out / MANIFEST_NAME).read_text(encoding="utf-8"))
+                    self.assertEqual(manifest["commit"], COMMIT)
+                    self.assertEqual(manifest["platform"], platform)
+                    self.assertEqual(manifest["version"], platform_version(platform))
+
+                    first = {path.name: path.read_bytes() for path in out.iterdir()}
+                    BUILDERS[platform](out)
+                    package_release(platform, out, COMMIT)
+                    second = {path.name: path.read_bytes() for path in out.iterdir()}
+                    self.assertEqual(first, second, "same source and commit must yield byte-identical release files")
+                    self.assertEqual(verify_release_bundle(platform, out), [])
+
+    def test_archive_members_match_sources_and_metadata(self) -> None:
+        with _temporary_directory() as temp_dir:
+            temp = Path(temp_dir)
+            olivos = temp / "olivos"
+            build_olivos.build(olivos)
+            opk_members = _zip_members(olivos / OLIVOS_OPK)
+            source_dir = ROOT / "platforms" / "olivos" / "GuimiRulePlugin"
+            expected_sources = {
+                path.relative_to(source_dir).as_posix(): path.read_bytes()
+                for path in source_dir.rglob("*.py")
+            }
+            expected_sources["app.json"] = (source_dir / "app.json").read_bytes()
+            self.assertEqual(opk_members, expected_sources)
+            self.assertEqual(list(opk_members), sorted(opk_members))
+            self.assertNotIn("README.md", opk_members)
+            self.assertFalse(any("__pycache__" in name for name in opk_members))
+            bundle_members = _zip_members(olivos / bundle_name("olivos", platform_version("olivos")))
+            self.assertEqual(set(bundle_members), {OLIVOS_OPK, "gm.json"})
+            self.assertEqual(bundle_members[OLIVOS_OPK], (olivos / OLIVOS_OPK).read_bytes())
+            self.assertEqual(bundle_members["gm.json"], (ROOT / "platforms/olivos/gm.json").read_bytes())
+
+            sealdice = temp / "sealdice"
+            build_sealdice.build(sealdice)
+            sealdice_zip = _zip_members(sealdice / bundle_name("sealdice", platform_version("sealdice")))
+            self.assertEqual(set(sealdice_zip), {"guimi_rule.js"})
+            self.assertEqual(
+                sealdice_zip["guimi_rule.js"],
+                (ROOT / "platforms/sealdice/guimi_rule.js").read_bytes(),
+            )
+
+            dice = temp / "dice"
+            build_dice.build(dice)
+            dice_zip = _zip_members(dice / bundle_name("dice", platform_version("dice")))
+            self.assertEqual(set(dice_zip), {"guimi_rule.lua"})
+            self.assertEqual(
+                dice_zip["guimi_rule.lua"],
+                (ROOT / "platforms/dice/guimi_rule.lua").read_bytes(),
+            )
+
+    def test_verify_detects_tampering_extra_and_missing_files(self) -> None:
+        with _temporary_directory() as temp_dir:
+            temp = Path(temp_dir)
+            out = temp / "sealdice"
+            build_sealdice.build(out)
+            package_release("sealdice", out, COMMIT)
+            tampered = temp / "tampered"
+            shutil.copytree(out, tampered)
+            script = tampered / "guimi_rule.js"
+            script.write_text(script.read_text(encoding="utf-8") + "\n// tampered\n", encoding="utf-8")
+            errors = verify_release_bundle("sealdice", tampered)
+            self.assertTrue(any("sha256 mismatch for guimi_rule.js" in error for error in errors))
+            self.assertTrue(any("hash mismatch for guimi_rule.js" in error for error in errors))
+
+            (tampered / "extra.txt").write_text("not part of the release", encoding="utf-8")
+            errors = verify_release_bundle("sealdice", tampered)
+            self.assertIn("unexpected file in release directory: extra.txt", errors)
+
+            (tampered / CHECKSUM_NAME).unlink()
+            errors = verify_release_bundle("sealdice", tampered)
+            self.assertIn(f"missing release file: {CHECKSUM_NAME}", errors)
+
+    def test_verify_rejects_malformed_checksum_lines(self) -> None:
+        with _temporary_directory() as temp_dir:
+            out = Path(temp_dir) / "dice"
+            build_dice.build(out)
+            package_release("dice", out, COMMIT)
+            checksum = out / CHECKSUM_NAME
+            checksum.write_text(checksum.read_text(encoding="utf-8") + "not-a-checksum-line\n", encoding="utf-8")
+            errors = verify_release_bundle("dice", out)
+            self.assertTrue(any(f"{CHECKSUM_NAME}:4: malformed line" in error for error in errors))
+
+    def test_package_requires_all_attachments(self) -> None:
+        with _temporary_directory() as temp_dir:
+            with self.assertRaises(SystemExit) as raised:
+                package_release("dice", Path(temp_dir), COMMIT)
+            self.assertIn("guimi_rule.lua", str(raised.exception))
+
+    def test_reproducible_zip_rejects_unsafe_or_duplicate_members(self) -> None:
+        with _temporary_directory() as temp_dir:
+            path = Path(temp_dir) / "test.zip"
+            for members in (
+                [("a.txt", b"one"), ("a.txt", b"two")],
+                [("../escape.txt", b"bad")],
+                [("/absolute.txt", b"bad")],
+            ):
+                with self.subTest(members=members):
+                    with self.assertRaises(ValueError):
+                        write_reproducible_zip(path, members)
+                    self.assertFalse(path.exists())
+
+
+class VersionValidationTests(unittest.TestCase):
+    def test_repository_versions_docs_and_code_metadata_agree(self) -> None:
+        self.assertEqual(validate_all(), [])
+
+    def test_mismatched_olivos_metadata_is_reported(self) -> None:
+        with _temporary_directory() as temp_dir:
+            fake_root = Path(temp_dir)
+            shutil.copytree(ROOT / "platforms", fake_root / "platforms")
+            shutil.copy2(ROOT / "README.md", fake_root / "README.md")
+            app_path = fake_root / "platforms" / "olivos" / "GuimiRulePlugin" / "app.json"
+            app = json.loads(app_path.read_text(encoding="utf-8"))
+            app["version"] = "9.9.9"
+            app_path.write_text(json.dumps(app, ensure_ascii=False, indent=2), encoding="utf-8")
+            errors = validate_platform("olivos", root=fake_root)
+            self.assertTrue(any("app.json: version '9.9.9' != VERSION" in error for error in errors))
+
+
+class ReleasePlanTests(unittest.TestCase):
+    versions = {"olivos": "1.2.0", "sealdice": "1.2.0", "dice": "3.4.5"}
+
+    def test_push_tag_selects_one_platform_and_publishes(self) -> None:
+        plan = compute_plan("push", "refs/tags/dice-v3.4.5", COMMIT, self.versions)
+        self.assertTrue(plan["publish"])
+        self.assertEqual(plan["sha"], COMMIT)
+        self.assertEqual(
+            plan["matrix"],
+            {"include": [{
+                "platform": "dice",
+                "version": "3.4.5",
+                "tag": "dice-v3.4.5",
+                "title": "[Dice!/Lua] v3.4.5",
+            }]},
+        )
+
+    def test_tag_push_rejects_wrong_unknown_or_branch_refs(self) -> None:
+        bad_refs = (
+            "refs/heads/main",
+            "refs/tags/v1.2.0",
+            "refs/tags/dice-v3.4.4",
+            "refs/tags/olivos-v9.9.9",
+        )
+        for ref in bad_refs:
+            with self.subTest(ref=ref):
+                with self.assertRaises(ValueError):
+                    compute_plan("push", ref, COMMIT, self.versions)
+
+    def test_workflow_dispatch_selection_and_dry_run(self) -> None:
+        dry = compute_plan("workflow_dispatch", "refs/heads/master", COMMIT, self.versions, dry_run=True)
+        self.assertFalse(dry["publish"])
+        self.assertEqual([entry["platform"] for entry in dry["matrix"]["include"]], list(PLATFORM_ORDER))
+
+        real = compute_plan(
+            "workflow_dispatch",
+            "refs/heads/master",
+            COMMIT,
+            self.versions,
+            platforms="sealdice",
+            dry_run=False,
+        )
+        self.assertTrue(real["publish"])
+        self.assertEqual(
+            [entry["tag"] for entry in real["matrix"]["include"]],
+            ["sealdice-v1.2.0"],
+        )
+
+        with self.assertRaises(ValueError):
+            compute_plan("workflow_dispatch", "refs/heads/master", COMMIT, self.versions, platforms="all,bad")
+        with self.assertRaises(ValueError):
+            compute_plan("pull_request", "refs/pull/1/merge", COMMIT, self.versions)
+
+    def test_helpers_validate_inputs(self) -> None:
+        for value in (True, "true", "TRUE", "1", "yes", "Y", "on"):
+            self.assertTrue(parse_bool(value))
+        for value in (False, "false", "FALSE", "0", "no", "N", "off", ""):
+            self.assertFalse(parse_bool(value))
+        with self.assertRaises(ValueError):
+            parse_bool("sometimes")
+        self.assertEqual(select_platforms("all"), ["olivos", "sealdice", "dice"])
+        self.assertEqual(select_platforms("dice"), ["dice"])
+        with self.assertRaises(ValueError):
+            select_platforms("everything")
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    def test_every_platform_has_install_steps_and_current_changelog(self) -> None:
+        for platform in PLATFORM_ORDER:
+            with self.subTest(platform=platform):
+                version = (ROOT / "platforms" / platform / "VERSION").read_text(encoding="utf-8").strip()
+                notes = build_release_notes(platform, version)
+                section = extract_changelog_section(platform, version)
+                self.assertIn(release_title(platform, version), notes)
+                self.assertIn(f"`{tag_name(platform, version)}`", notes)
+                self.assertIn(f"`{bundle_name(platform, version)}`", notes)
+                self.assertIn("GitHub 自动附带的 `Source code (zip/tar.gz)`", notes)
+                self.assertIn("SHA256SUMS.txt", notes)
+                self.assertIn(section, notes)
+                self.assertNotIn("## [", section)
+
+    def test_missing_version_section_is_an_error(self) -> None:
+        with self.assertRaises(ValueError):
+            extract_changelog_section("olivos", "99.99.99")
+
+
+if __name__ == "__main__":
+    unittest.main()

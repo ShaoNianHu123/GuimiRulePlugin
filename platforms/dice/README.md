@@ -1,102 +1,98 @@
-# 诡秘之主 D20 规则 —— Dice! 移植版
+# 诡秘之主 D20 规则 —— Dice!（Lua）移植版
 
-> 原 [OlivOS GuimiRulePlugin v1.1.0](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**。
-> 适用于https://github.com/Dice-Developer-Team/Dice
-！！注意！！本插件使用ai编程！！
+当前统一版本：**1.2.0**。发布页：[dice-v1.2.0](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/dice-v1.2.0)。
 
-**支持特性：**
-- 手动加值 `.gm力量+2` / 绝对指定 `.gm力量5`
-- 改判属性 `.gm驯兽/教育`
-- 无限累加 `.gm格斗+2+3+4`
-- 50+ 技能自动匹配关联属性
-- 大成功 (rd20=20) / 大失败 (rd20=1)
-- SC 半疯/真疯/失控阈值警告
----
-## 更新日志
+原 [OlivOS GuimiRulePlugin](https://github.com/ShaoNianHu123/GuimiRulePlugin) 的 **Dice! Lua 移植版**；原独立仓库为 [GuimiRulePlugin-Dice](https://github.com/ShaoNianHu123/GuimiRulePlugin-Dice)。适用于 [Dice!](https://github.com/Dice-Developer-Team/Dice)。1.2.0 是迁入统一仓库后的版本，对应迁移前逻辑基线 **v1.1.3**，本版未改业务逻辑。
 
-### v1.1.3 — 对照规则书修正属性关联
-- 🔧 心理学/乐理/宗教/古弗萨克语 → 灵感（原误配魅力/教育）
-- ✨ 补上缺失技能：操纵重型机械、炮术 → 敏捷
-- 🔧 厨艺 → 灵感（规则书第31号，原误配敏捷）
+> ！！注意！！本插件使用 AI 辅助编程，使用前请自行测试。
 
-### v1.1.2 — 侦察/侦查错字兼容
-- ✨ 新增技能别名表 `SKILL_ALIASES`："侦察"与"侦查"互通，玩家打错字也能正确读取技能等级
+## 支持特性
 
-### v1.1.1 — 指令与别名优化
-- ✨ "灵性值"设为"灵性"别名：`.st 灵性值 30` 等同于 `.st 灵性 30`，`.gmsn` 自动回退读取
-- 🔧 修复体型基数格式：`ALL_ATTR_NAMES` 统一为 `true` 而非 table
-- 📝 `.gm help` 重写：加入版本号、技能加值表、完整衍生属性清单、完整示例
+- 属性生成（3.5 版 8 项 / 4.0 预览版 9 项，每项 2d3）与 D20 检定（`.gm`、`.gmb`、`.gmp`、`.gm 优势/劣势`）
+- 手动加值 `.gm力量+2` / 绝对指定 `.gm力量5` / 改判属性 `.gm驯兽/教育` / 加值累加 `.gm格斗+2+3+4`
+- 技能自动匹配关联属性、手动输入技能等级加值、大成功（rd20=20）/ 大失败（rd20=1）
+- SC 理智检定与半疯 / 真疯 / 失控阈值警告（**会写回**角色卡"理智"）
+- `.gmri` 先攻检定和 `.gminit` 先攻列表；`.gmsn` 设置角色卡姓名
+- 属性/技能/理智使用 Dice! 原生角色卡，`.st` 直接录入，无需额外录卡命令
 
-### v1.1.0 — 移除自动计算，对照规则书修订
-- 🔴 `.gm 刷新/更新` 移除：位格/血量/灵性/防御改为 Excel+手动 `.st` 录入
-- 🔧 技能等级加值修正（规则书原文）：受训+2/熟练+4/进阶+5/精通+6/博学+7/大师+8
-- ✨ 新增 5 技能：厨艺(敏捷)/乐理(魅力)/占卜(灵感)/通灵(灵感)/宗教(教育)
-- ✨ 新增字段：体型基数
-- 🧹 GM_EXCLUDED_TARGETS 精简（防御属性不再拦截）
-- 🧹 删除 ~110 行自动计算代码（tier_from_level/get_tier/do_refresh）
+> `.gmst` 是海豹（SealDice）版的命令，Dice! 版没有；请使用 Dice! 原生 `.pc` / `.st`。`.gminit` 在 Dice! 版写入群配置 `guimi_init_list`；`.gmri` 在群号非 0 时写入。跨平台差异见[三平台兼容性与差异矩阵](../../docs/compatibility-matrix.md)。
 
-### v1.0.2 — 对照规则书修订
-- 🔧 修正序列→位格映射：按规则书 9-8=低序列, 7-5=中序列, 4-3=圣者, 2-1=天使, 0=真神
-- 🔧 修复旧位格残留：序列跨等级变更后旧位格不再覆盖推导值
-- 🔧 模板变量修正：神性补正显示 `+{divinity}` 而非 `×{div_mult}`
-- 🔧 `.gmsn` 姓名逻辑与 `.gm` 检定统一：`.nn` > 卡片姓名 > QQ号
-- 🧹 抽出 `get_display_name` 统一函数，清理冗余代码
-- 🧹 HELP_TEXT 更新，int_str 防御性编程，roll_dice_expr 默认值合理化
+## 指令与录入
 
-### v1.0.1 — 位格与神性补正系统
-- ✨ 位格自动推导：序列 → 位格（低序列/中序列/圣者/天使/天使之王/真神）
-- ✨ 神性补正：圣者×2 / 天使×4 / 天使之王×6 / 真神×8，倍增血量/灵性/移动力，叠加防御
-- ✨ 新增衍生属性：物理防御 / 意志防御 / 身体强度 / 灵体强度 / 移动力（刷新时自动写入）
-- ✨ `.gm 刷新` 输出扩展：展示全部衍生属性 + 位格信息
-- 🚫 `.gm` 拒绝衍生属性检定（血量/灵性/防御等），引导使用正确的技能/属性名
-- 🔧 SC 理智检定后自动写回卡片理智值
-- 🔧 支持 `.st 位格3.5` 手动覆盖位格推导（如天使之王）
+| 指令 | 说明 | 示例 |
+|---|---|---|
+| `.诡秘 [数量]` | 生成 3.5 版属性 | `.诡秘` `.诡秘 5` |
+| `.诡秘4.0 [数量]` | 生成 4.0 预览版属性 | `.诡秘4.0` `.诡秘4.0 3` |
+| `.gm <目标>` | D20 技能/属性检定 | `.gm力量` `.gm格斗` |
+| `.gm 优势 <目标>` / `.gm 劣势 <目标>` | 奖励投 / 惩罚投 | `.gm 优势 力量` |
+| `.gmb` / `.gmp` | 奖励投 / 惩罚投 | `.gmb力量` `.gmp格斗` |
+| `.gmsc [成功损/失败损]` | 理智检定并写回新理智 | `.gmsc 1d2/1d4` |
+| `.gmri` | 先攻检定（1d20 + 敏捷）并写入先攻列表 | `.gmri` |
+| `.gminit [list/clr/del <名字>]` | 查看、清空、删除先攻列表项 | `.gminit list` |
+| `.gmsn <名字>` | 设置角色卡姓名 | `.gmsn 克莱恩` |
+| `.gm help` / `.gm帮助` | 帮助 | `.gm help` |
 
-### v1.0.0 — Dice! 移植版
-- 从 OlivOS GuimiRulePlugin v1.0.0 完整移植到 Dice! Lua
-- 属性生成 / D20检定 / SC理智检定 / 先攻检定 / 序列刷新
-- 50+ 技能自动匹配关联属性
-- 大成功/大失败判定 / SC疯狂阈值警告
+技能等级：`0 未受训 -4`、`1 受训 +2`、`2 熟练 +4`、`3 进阶 +5`、`4 精通 +6`、`5 博学 +7`、`6 大师 +8`。技能等级越界按 0..6 边界处理。
 
----
+SC 默认成功损 1、失败损 1d2；判定成功条件为 `1d20 ≤ 当前理智`；半疯 `≤8`、真疯 `≤2`、失控 `≤0`（且需从阈值之上跨过），**没有**海豹版独有的 `≤4` 失控征兆一档。与 OlivOS/海豹的逐项差异以兼容性矩阵为准。
+
+帮助文本 `HELP_TEXT` 内仍显示旧版 `v1.1.0` 及历史命令说明，这是迁移前已有的文本，本版未修改；脚本运行时头部版本为 `1.2.0`。
 
 ## 安装
 
-把 `guimi_rule.lua` 放入 Dice! 的 **`plugin/`** 目录，重启 Dice! 即可。
+从 [dice-v1.2.0 发布页](https://github.com/ShaoNianHu123/GuimiRulePlugin/releases/tag/dice-v1.2.0) 下载 `dice.guimiruleplugin1.2.0.zip`（内含 `guimi_rule.lua`），或直接下载独立的 `guimi_rule.lua`：
 
-```
+把 `guimi_rule.lua` 放入 Dice! 的 `plugin/` 目录，重启 Dice! 即可：
+
+```text
 [DiceData]
   └── plugin/
        └── guimi_rule.lua   ← 就这一个文件
 ```
 
----
+发布附件可用 `SHA256SUMS.txt` / `release-manifest.json` 校验；GitHub 自动生成的 Source code 压缩包不是安装包。
 
 ## 数据录入
 
-Dice! 原生支持 `.st` 录入角色卡（和 ODC 一样），无需额外指令：
+Dice! 原生支持 `.st` 录入角色卡，无需额外命令：
 
-```
+```text
 .pc new 克莱恩          ← 1. 新建角色卡
-.pc tag 克莱恩           ← 2. 绑定到本群
-.st 力量 5               ← 3. 录入属性
-.st 格斗 2               ← 4. 录入技能等级（0~6）
+.pc tag 克莱恩          ← 2. 绑定到本群
+.st 力量 5              ← 3. 录入属性
+.st 格斗 2              ← 4. 录入技能等级（0~6）
 .st 序列 9
 .st 消化 12
-.gm 格斗                 ← 5. 开始检定！
+.gm 格斗                ← 5. 开始检定！
 ```
 
-> `.st` 数据自动存入 Dice! 角色卡，`.gm` 通过 `getPlayerCardAttr` 直接读取。
-
-
+`.st` 数据写入 Dice! 角色卡，`.gm` 通过 `getPlayerCardAttr` 读取；理智检定会通过 `setPlayerCardAttr` 写回 "理智"。
 
 ## 与原 OlivOS 版的差异
 
 | 方面 | OlivOS 版 | Dice! 版 |
-|------|----------|---------|
-| 语言 | Python | Lua |
-| 人物卡 | ODC pcCard 系统 | Dice! 原生角色卡 (getPlayerCardAttr) |
-| 模板 | gm.json mapping 自动计算 | 手动 `.gm 刷新` 触发 |
-| 回复模板 | msgCustom GUI 实时编辑 | Lua 顶部配置变量（手动改） |
-| 群开关 | ODC 群/频道权限检测 | 依赖 Dice! 自身的权限系统 |
-| 先攻列表 | ODC groupInitList | 群配置简易存储；也可用 Dice! 原生 `.ri` |
+|---|---|---|
+| 语言 / 宿主 | Python / OlivOS + OlivaDiceCore | Lua / Dice! |
+| 人物卡 | ODC pcCard 系统 | Dice! 原生角色卡（`getPlayerCardAttr`） |
+| 模板 | ODC 模板 + `gm.json` 自动计算 | Dice! 手动录入/维护属性；无 `.gm 刷新` 自动计算命令 |
+| 回复模板 | msgCustom 可编辑 | Lua 顶部模板常量（手动改脚本） |
+| 群开关/权限 | ODC 群/频道权限检测 | 依赖 Dice! 自身权限系统 |
+| 先攻列表 | ODC `groupInitList` 等设置 | 群配置 `guimi_init_list` 字符串 |
+| SC 写回 | 不回写，只输出 | 写回角色卡"理智" |
+| 额外命令 | 无 `.gminit`/`.gmsn` | 有 `.gminit`、`.gmsn` |
+
+## 开发与测试
+
+`platforms/dice/guimi_rule.lua` 是运行时单文件，无需构建。版本来源为 `platforms/dice/VERSION`，并同步到脚本头第 2 行。在仓库根目录：
+
+```bash
+lua5.4 platforms/dice/tests/test_guimi.lua
+python tools/build_dice.py
+python tools/package_release.py --platform dice --commit HEAD
+```
+
+测试用替身全局函数提供 `ranint`、角色卡/群配置存储和玩家名，不依赖真实 Dice!。没有 Lua 运行时则不能执行脚本测试；CI 在 Ubuntu 上安装 Lua 5.4，本地迁移环境另用嵌入式 Lua 5.5 跑通同一测试，真实宿主以其自身 Lua 运行时为准。`dist/` 不入库。发布步骤见[发布流程](../../docs/release-process.md)。
+
+## 历史
+
+旧版更新日志（v1.0.0–v1.1.3）保留在[本平台 CHANGELOG](CHANGELOG.md)的"迁移前历史"部分；原仓库 Releases 亦保留。

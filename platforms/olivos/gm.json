@@ -3,7 +3,7 @@
         "mainDice": "1D20",
         "author": "少年狐 | https://github.com/ShaoNianHu123/GuimiRulePlugin | QQ: 1690676242",
         "info": "诡秘之主D20共创版 v3.5.0 人物卡模板 —— 需配合 GuimiRulePlugin 插件使用",
-        "version": "1.1.2",
+        "version": "1.2.0",
         "requirePlugin": {
             "namespace": "GuimiRulePlugin",
             "minVersion": "1.1.2"

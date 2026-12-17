@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         诡秘之主D20规则插件 (海豹移植版)
 // @author       少年狐 (ShaoNianHu123)
-// @version      1.0.1
+// @version      1.2.0
 // @description 诡秘之主D20跑团规则插件 —— 属性生成、D20检定、理智检定、先攻管理。从 OlivOS GuimiRulePlugin 移植到海豹 SealDice。
-// @timestamp    1752768000
+// @timestamp    1797465600
 // @license      MIT
-// @homepageURL  https://github.com/ShaoNianHu123/GuimiRulePlugin-Seal
+// @homepageURL  https://github.com/ShaoNianHu123/GuimiRulePlugin/tree/master/platforms/sealdice
 // ==/UserScript==
 
 // ============================================================
@@ -15,7 +15,7 @@
 let ext = seal.ext.find('GuimiRulePlugin');
 let isNew = false;
 if (!ext) {
-  ext = seal.ext.new('GuimiRulePlugin', '少年狐', '1.0.1');
+  ext = seal.ext.new('GuimiRulePlugin', '少年狐', '1.2.0');
   isNew = true;
 } else {
   // 重载时清理旧指令映射
