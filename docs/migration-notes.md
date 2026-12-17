@@ -44,8 +44,15 @@
 ## 历史保留
 
 - 新仓库 `master` 上，SealDice 与 Dice! 的原提交历史位于各自 `platforms/*` 子树；后续移动/改版本会产生新的提交，不重写已导入历史。
-- 三个旧仓库的 Releases、标签和提交保留。`GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 在 1.2.0 发布并完成真实宿主验收后，由维护者手动归档（只读并加迁移指引）；在验收完成前不归档。
+- 三个旧仓库的 Releases、标签和提交保留。`GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 在 1.2.0 发布并完成真实宿主验收后，已于 2026-12-17 由维护者手动归档为只读，首页保留迁移指引。
 - 新仓库的标签使用 `olivos-v<version>`、`sealdice-v<version>`、`dice-v<version>`，不会与旧仓库标签冲突。
+
+## 验收与归档
+
+- 2026-12-17：维护者反馈已在真实宿主环境完成测试，未发现迁移相关问题，并据此确认通过验收。
+- 同日将 `ShaoNianHu123/GuimiRulePlugin-Seal` 与 `ShaoNianHu123/GuimiRulePlugin-Dice` 归档为只读（GitHub `archived: true`）；两个仓库的 README 首页均保留指向主仓库、对应平台目录和 1.2.0 Release 的迁移指引。
+- 归档只停止旧仓库的独立开发，未删除仓库、标签、Release 或历史提交；主仓库 `ShaoNianHu123/GuimiRulePlugin` 继续正常维护。
+- 本记录只记载维护者的整体验收确认，未补造具体宿主版本、逐项测试结果或验收人信息；原验收清单保留，供后续版本继续使用。
 
 ## 构建与测试改变
 
@@ -61,4 +68,4 @@
 - SealDice 的 `README.md` 旧称模板数为 20，与源码实际 `registerStringConfig` 27 项不一致；迁移后的说明按源码写为 27 项。这是文档更正，不改变运行时。
 - SealDice 在宿主的按空白分参接口下，`.gm 优势 力量`、`.gminit del 名称`、`.诡秘4.0 2` 等带空格的写法存在参数丢失或走不到分支的既有问题（`.gm 优势力量` 可用；`.gminit del` 目前没有可靠的无空格替代）；这些没有在 1.2.0 修复，详见差异矩阵。
 - OlivOS 的 `_parse_dice_expr` 不解析纯数字，默认成功损失 `1` 也会被当作非法表达式回退为 `1d2`；1.2.0 保留此行为，测试按实际输出锁定。
-- 旧仓库的归档是验收后的单独动作，不在本次代码迁移内自动执行。
+- 旧仓库的归档是验收后的单独动作，已于 2026-12-17 完成，不在本次代码迁移内由 CI 自动执行。

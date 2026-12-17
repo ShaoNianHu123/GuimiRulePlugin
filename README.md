@@ -6,6 +6,8 @@
 
 > 1.2.0 是三个平台第一次统一的版本号。本次发布只做了单仓库迁移、版本元数据统一、打包与发布流程，**没有合并或重写运行时逻辑**，也没有顺手修复平台差异。三端"作用相同"的业务范围成立，但行为并不逐字等价；请以[三平台兼容性与差异矩阵](docs/compatibility-matrix.md)为准。
 
+> 验收状态：维护者已于 2026-12-17 在真实宿主环境完成测试并确认通过；旧移植仓库 `GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 随之归档为只读，详见[验收清单](docs/acceptance-checklist.md)与[迁移记录](docs/migration-notes.md)。
+
 ## 下载
 
 | 平台 | 当前版本 | 发布入口 | 推荐下载 | 说明 |
@@ -93,7 +95,7 @@ python tools/verify_release_bundle.py --platform dice
 - 每个平台独立使用 SemVer；需要三端一起发版时，先同时更新三个 `VERSION`、对应平台元数据和 `CHANGELOG.md`。
 - 标签格式为 `<platform>-v<version>`：`olivos-v1.2.0`、`sealdice-v1.2.0`、`dice-v1.2.0`。普通提交到 `master` 只跑 CI，不会自动发版。
 - Release 附件使用 ASCII 平台前缀命名，例如 `olivos.guimiruleplugin1.2.0.zip`、`sealdice.guimiruleplugin1.2.0.zip`、`dice.guimiruleplugin1.2.0.zip`。
-- 旧仓库 `GuimiRulePlugin-Seal`、`GuimiRulePlugin-Dice` 的既有标签和 Releases 保留作历史记录；迁移与归档状态见[迁移记录](docs/migration-notes.md)。
+- 旧仓库 [`GuimiRulePlugin-Seal`](https://github.com/ShaoNianHu123/GuimiRulePlugin-Seal)、[`GuimiRulePlugin-Dice`](https://github.com/ShaoNianHu123/GuimiRulePlugin-Dice) 已在 1.2.0 完成后于 2026-12-17 归档为只读，首页保留迁移指引；既有标签、Releases 和提交历史保留作历史记录。迁移与归档状态见[迁移记录](docs/migration-notes.md)。
 
 ## 许可与来源
 
