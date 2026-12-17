@@ -1,15 +1,20 @@
-# 诡秘规则插件 - Git 忽略规则
+# 本地工具与缓存
 .reasonix/
+.tmp/
+.venv/
 __pycache__/
-*.pyc
-*.pyo
-_temp_opk/
+*.py[cod]
+.pytest_cache/
+node_modules/
 
-# 打包产物和发布文件（仅出现在 Releases）
+# 迁移期间临时生成的 git bundle
+_migration_bundles/
+
+# 构建与发布产物（由 CI 上传到 GitHub Releases，不提交到 Git）
+dist/
+_temp_opk/
 *.opk
 *.zip
-gm.json
 
-# 其它框架移植内容（不参与本项目）
-dice_mod/
-guimi_rule.zip
+# 规则书抽取工具的本地输出
+rulebook_dump.txt

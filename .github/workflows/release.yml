@@ -1,0 +1,208 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "olivos-v*"
+      - "sealdice-v*"
+      - "dice-v*"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "发布哪些平台"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - olivos
+          - sealdice
+          - dice
+      dry_run:
+        description: "只构建并上传 workflow artifact，不创建标签或 Release"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Validate release request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Check out full history and tags
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compute platform matrix
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          python tools/release_plan.py \
+            --event "$EVENT_NAME" \
+            --ref "$REF" \
+            --sha "$SHA" \
+            --platforms "${PLATFORMS:-all}" \
+            --dry-run "${DRY_RUN:-false}"
+
+  checks:
+    name: Full CI checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build ${{ matrix.platform }} ${{ matrix.version }}
+    needs:
+      - plan
+      - checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Re-check versions at this commit
+        run: python tools/check_versions.py
+
+      - name: Build, package and verify selected platform
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python "tools/build_${PLATFORM}.py"
+          python tools/package_release.py --platform "$PLATFORM" --commit "$GITHUB_SHA"
+          python tools/verify_release_bundle.py --platform "$PLATFORM"
+
+      - name: Upload verified release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: guimi-release-${{ matrix.platform }}-${{ github.sha }}
+          path: dist/${{ matrix.platform }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish ${{ matrix.platform }} ${{ matrix.version }}
+    needs:
+      - plan
+      - build
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLATFORM: ${{ matrix.platform }}
+      TAG: ${{ matrix.tag }}
+      TITLE: ${{ matrix.title }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Check out full history and tags
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download verified release files
+        uses: actions/download-artifact@v4
+        with:
+          name: guimi-release-${{ matrix.platform }}-${{ github.sha }}
+          path: dist/${{ matrix.platform }}/
+
+      - name: Re-verify downloaded files
+        run: python tools/verify_release_bundle.py --platform "$PLATFORM"
+
+      - name: Render release notes
+        run: python tools/release_notes.py --platform "$PLATFORM" --out release-notes.md
+
+      - name: Ensure tag exists at this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin --tags
+          if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            existing="$(git rev-list -n 1 "refs/tags/$TAG")"
+            if [ "$existing" != "$SHA" ]; then
+              echo "::error::tag $TAG points to $existing, expected $SHA"
+              exit 1
+            fi
+            echo "tag $TAG already exists at $SHA"
+          else
+            git tag "$TAG" "$SHA"
+            git push origin "refs/tags/$TAG"
+            echo "created tag $TAG at $SHA"
+          fi
+
+      - name: Refuse to overwrite an existing Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; refusing to overwrite it"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t assets < <(find "dist/$PLATFORM" -maxdepth 1 -type f -print | sort)
+          printf 'Publishing %s with %s assets:\n' "$TAG" "${#assets[@]}"
+          printf '  %s\n' "${assets[@]}"
+          gh release create "$TAG" "${assets[@]}" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            --latest=false
+
+      - name: Verify published asset list
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json assets,isDraft --jq '[.assets[].name] | sort | join("\n")' > published-assets.txt
+          find "dist/$PLATFORM" -maxdepth 1 -type f -printf '%f\n' | sort > expected-assets.txt
+          diff -u expected-assets.txt published-assets.txt
+          cat published-assets.txt

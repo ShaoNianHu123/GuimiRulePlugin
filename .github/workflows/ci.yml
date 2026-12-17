@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - master
+      - main
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Versions, runtime tests and release candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Lua 5.4
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+
+      - name: Check versions, metadata and release links
+        run: python tools/check_versions.py
+
+      - name: Run OlivOS/Python tests
+        run: python -m unittest discover -s platforms/olivos/tests -p "test_*.py" -v
+
+      - name: Check SealDice/JavaScript syntax and run tests
+        run: |
+          node --check platforms/sealdice/guimi_rule.js
+          node platforms/sealdice/tests/plugin.test.js
+
+      - name: Run Dice!/Lua tests
+        run: lua5.4 platforms/dice/tests/test_guimi.lua
+
+      - name: Run release-tool tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Build, package and verify all three platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/build_olivos.py
+          python tools/build_sealdice.py
+          python tools/build_dice.py
+          for platform in olivos sealdice dice; do
+            python tools/package_release.py --platform "$platform" --commit "$GITHUB_SHA"
+            python tools/verify_release_bundle.py --platform "$platform"
+          done
+          find dist -maxdepth 2 -type f -print | sort
+
+      - name: Upload release candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: guimi-rule-dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
