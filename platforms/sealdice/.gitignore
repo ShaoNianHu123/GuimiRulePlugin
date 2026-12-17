@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+*.opk
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 规则书（大文件，不纳入版本管理）
+规则书/
+
+# Reasonix 本地元数据
+.reasonix/
+
+# 打包文件（通过 GitHub Releases 发布）
+*.zip
