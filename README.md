@@ -2,6 +2,8 @@
 
 面向《诡秘之主》TRPG 的跑团辅助插件，支持 **OlivOS**、**SealDice（海豹）** 和 **Dice!** 三个平台
 
+> **⚠️ AI 辅助编程声明**：本项目使用 AI 辅助编程完成，开发过程中使用了 [OlivOS-Plugin-Skill](https://github.com/Desom-fu/OlivOS-Plugin-Skill) 项目的插件。使用前请自行测试。
+
 ## 主要功能
 
 - **人物属性生成**：3.5 版 8 项属性、4.0 预览版 9 项属性，一键随机生成。
