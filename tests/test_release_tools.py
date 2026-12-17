@@ -300,6 +300,13 @@ class ReleasePlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_bool("sometimes")
 
+    def test_publish_verification_uses_rest_release_fields(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertNotIn('gh release view "$TAG" --json', workflow)
+        self.assertNotIn('release["isLatest"]', workflow)
+        self.assertIn('/releases/tags/$TAG', workflow)
+        self.assertIn('/releases/latest', workflow)
+
 
 class ReleaseNotesTests(unittest.TestCase):
     def test_unified_notes_include_every_platform_bundle_install_and_changelog(self) -> None:

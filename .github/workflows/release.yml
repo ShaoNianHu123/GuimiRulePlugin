@@ -190,20 +190,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release view "$TAG" --json assets,isDraft,isLatest,tagName > published-release.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > published-release.json
+          LATEST_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          export LATEST_TAG
           python - <<'PY'
           import json
           import os
 
           with open("published-release.json", encoding="utf-8") as handle:
               release = json.load(handle)
-          assert release["tagName"] == os.environ["TAG"]
-          assert release["isDraft"] is False
-          assert release["isLatest"] is True
-          print("latest release:", release["tagName"])
+          assert release["tag_name"] == os.environ["TAG"]
+          assert release["draft"] is False
+          assert release["prerelease"] is False
+          assert os.environ["LATEST_TAG"] == os.environ["TAG"]
+          print("latest release:", release["tag_name"])
           print("\n".join(sorted(asset["name"] for asset in release["assets"])))
           PY
-          gh release view "$TAG" --json assets --jq '[.assets[].name] | sort | join("\n")' > published-assets.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '[.assets[].name] | sort | join("\n")' > published-assets.txt
           find dist/release -maxdepth 1 -type f -printf '%f\n' | sort > expected-assets.txt
           diff -u expected-assets.txt published-assets.txt
           cat published-assets.txt
