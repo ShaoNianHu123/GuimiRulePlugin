@@ -162,7 +162,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin --tags
+          # actions/checkout may already have materialized the annotated tag as a
+          # local ref. Refresh tags with --force so a same-commit fetch cannot fail
+          # with "would clobber existing tag" before the target check below runs.
+          git fetch origin --tags --force
           if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
             existing="$(git rev-list -n 1 "refs/tags/$TAG")"
             if [ "$existing" != "$SHA" ]; then
